@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+import 'config/theme.dart';
+import 'providers/auth_provider.dart';
+import 'screens/login_screen.dart';
+import 'screens/dashboard_screen.dart';
+import 'screens/profile_screen.dart';
+import 'screens/rooms/rooms_index_screen.dart';
+import 'screens/rooms/rooms_form_screen.dart';
+import 'screens/prescriptions/prescriptions_index_screen.dart';
+import 'screens/prescriptions/prescriptions_form_screen.dart';
+import 'screens/prescriptions/prescriptions_show_screen.dart';
+import 'widgets/app_layout.dart';
+
+class RecetasApp extends StatelessWidget {
+  const RecetasApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp.router(
+      title: 'Recetas',
+      theme: AppTheme.lightTheme,
+      routerConfig: _router(context),
+      debugShowCheckedModeBanner: false,
+    );
+  }
+
+  GoRouter _router(BuildContext context) {
+    return GoRouter(
+      initialLocation: '/',
+      refreshListenable: context.read<AuthProvider>(),
+      redirect: (context, state) {
+        final auth = context.read<AuthProvider>();
+        final isLoggedIn = auth.isAuthenticated;
+        final isLoginRoute = state.matchedLocation == '/login';
+
+        if (!isLoggedIn && !isLoginRoute) return '/login';
+        if (isLoggedIn && isLoginRoute) return '/';
+        return null;
+      },
+      routes: [
+        GoRoute(
+          path: '/login',
+          builder: (context, state) => const LoginScreen(),
+        ),
+        ShellRoute(
+          builder: (context, state, child) => AppLayout(child: child),
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, state) => const DashboardScreen(),
+            ),
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+            GoRoute(
+              path: '/rooms',
+              builder: (context, state) => const RoomsIndexScreen(),
+            ),
+            GoRoute(
+              path: '/rooms/create',
+              builder: (context, state) => const RoomsFormScreen(),
+            ),
+            GoRoute(
+              path: '/rooms/:id/edit',
+              builder: (context, state) => RoomsFormScreen(
+                id: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+            GoRoute(
+              path: '/prescriptions',
+              builder: (context, state) => const PrescriptionsIndexScreen(),
+            ),
+            GoRoute(
+              path: '/prescriptions/create',
+              builder: (context, state) => const PrescriptionsFormScreen(),
+            ),
+            GoRoute(
+              path: '/prescriptions/:id',
+              builder: (context, state) => PrescriptionsShowScreen(
+                id: int.parse(state.pathParameters['id']!),
+              ),
+            ),
+            GoRoute(
+              path: '/prescriptions/:id/edit',
+              builder: (context, state) => PrescriptionsFormScreen(
+                id: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

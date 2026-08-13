@@ -34,6 +34,13 @@ class DashboardScreen extends StatelessWidget {
         'icon': Icons.description_outlined,
         'color': Colors.red.shade400,
       },
+      {
+        'name': 'Plantillas',
+        'description': 'Administra plantillas de recetas',
+        'path': '/templates',
+        'icon': Icons.folder_copy_outlined,
+        'color': Colors.purple.shade400,
+      },
     ];
 
     return Column(

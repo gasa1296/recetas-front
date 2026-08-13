@@ -216,6 +216,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ),
                               ),
                             ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: _buildField(
+                                'Registro Colegio de Médicos',
+                                TextFormField(
+                                  initialValue: _form.specialty!.identification.medicSociety,
+                                  onChanged: (v) {
+                                    setState(() {
+                                      _form = _form.copyWith(
+                                        specialty: Specialty(
+                                          id: _form.specialty!.id,
+                                          name: _form.specialty!.name,
+                                          identification: SpecialtyIdentification(
+                                            medicSociety: v,
+                                            medicRegistration: _form.specialty!.identification.medicRegistration,
+                                          ),
+                                        ),
+                                      );
+                                    });
+                                  },
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ],

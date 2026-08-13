@@ -7,20 +7,42 @@ class PrescriptionsProvider extends ChangeNotifier {
 
   List<Prescription> _items = [];
   bool _loading = false;
+  int _currentPage = 1;
+  int _lastPage = 1;
+  int _total = 0;
 
   List<Prescription> get items => _items;
   bool get loading => _loading;
+  int get currentPage => _currentPage;
+  int get lastPage => _lastPage;
+  int get total => _total;
+  bool get hasNextPage => _currentPage < _lastPage;
+  bool get hasPreviousPage => _currentPage > 1;
 
-  Future<void> fetchPrescriptions() async {
+  Future<void> fetchPrescriptions({int page = 1}) async {
     _loading = true;
     notifyListeners();
 
     try {
-      _items = await _prescriptionService.list();
+      final result = await _prescriptionService.list(queryParams: {'page': '$page'});
+      _items = result.items;
+      _currentPage = result.meta.currentPage;
+      _lastPage = result.meta.lastPage;
+      _total = result.meta.total;
     } finally {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  Future<void> nextPage() async {
+    if (!hasNextPage) return;
+    await fetchPrescriptions(page: _currentPage + 1);
+  }
+
+  Future<void> previousPage() async {
+    if (!hasPreviousPage) return;
+    await fetchPrescriptions(page: _currentPage - 1);
   }
 
   Future<Prescription> loadPrescription(int id) async {

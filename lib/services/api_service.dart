@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -47,37 +48,117 @@ class ApiService {
   }
 
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? queryParams}) async {
-    final response = await http
-        .get(_uri(path, queryParams), headers: _headers)
-        .timeout(ApiConfig.timeout);
-    return _handleResponse(response);
+    try {
+      final uri = _uri(path, queryParams);
+      if (kDebugMode) {
+        debugPrint('ApiService GET -> $uri');
+        debugPrint('Headers: $_headers');
+      }
+      final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
+      if (kDebugMode) {
+        debugPrint('ApiService GET <- ${response.statusCode} ${uri}');
+        debugPrint('Response body: ${response.body}');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService GET $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> post(String path, {Map<String, dynamic>? body}) async {
-    final response = await http
-        .post(_uri(path), headers: _headers, body: json.encode(body))
-        .timeout(ApiConfig.timeout);
-    return _handleResponse(response);
+    try {
+      final uri = _uri(path);
+      final bodyJson = json.encode(body);
+      if (kDebugMode) {
+        debugPrint('ApiService POST -> $uri');
+        debugPrint('Headers: $_headers');
+        debugPrint('Request body: $bodyJson');
+      }
+      final response = await http.post(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
+      if (kDebugMode) {
+        debugPrint('ApiService POST <- ${response.statusCode} ${uri}');
+        debugPrint('Response body: ${response.body}');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService POST $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) async {
-    final response = await http
-        .put(_uri(path), headers: _headers, body: json.encode(body))
-        .timeout(ApiConfig.timeout);
-    return _handleResponse(response);
+    try {
+      final uri = _uri(path);
+      final bodyJson = json.encode(body);
+      if (kDebugMode) {
+        debugPrint('ApiService PUT -> $uri');
+        debugPrint('Headers: $_headers');
+        debugPrint('Request body: $bodyJson');
+      }
+      final response = await http.put(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
+      if (kDebugMode) {
+        debugPrint('ApiService PUT <- ${response.statusCode} ${uri}');
+        debugPrint('Response body: ${response.body}');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService PUT $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
   }
 
   Future<Map<String, dynamic>> delete(String path) async {
-    final response = await http
-        .delete(_uri(path), headers: _headers)
-        .timeout(ApiConfig.timeout);
-    return _handleResponse(response);
+    try {
+      final uri = _uri(path);
+      if (kDebugMode) {
+        debugPrint('ApiService DELETE -> $uri');
+        debugPrint('Headers: $_headers');
+      }
+      final response = await http.delete(uri, headers: _headers).timeout(ApiConfig.timeout);
+      if (kDebugMode) {
+        debugPrint('ApiService DELETE <- ${response.statusCode} ${uri}');
+        debugPrint('Response body: ${response.body}');
+      }
+      return _handleResponse(response);
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService DELETE $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
   }
 
   Future<http.Response> getRaw(String path) async {
-    return http
-        .get(_uri(path), headers: _headers)
-        .timeout(ApiConfig.timeout);
+    try {
+      final uri = _uri(path);
+      if (kDebugMode) {
+        debugPrint('ApiService GET_RAW -> $uri');
+        debugPrint('Headers: $_headers');
+      }
+      final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
+      if (kDebugMode) {
+        debugPrint('ApiService GET_RAW <- ${response.statusCode} ${uri}');
+        debugPrint('Response body: ${response.body}');
+      }
+      return response;
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService GET_RAW $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
   }
 
   Map<String, dynamic> _handleResponse(http.Response response) {

@@ -11,6 +11,8 @@ import 'screens/rooms/rooms_form_screen.dart';
 import 'screens/prescriptions/prescriptions_index_screen.dart';
 import 'screens/prescriptions/prescriptions_form_screen.dart';
 import 'screens/prescriptions/prescriptions_show_screen.dart';
+import 'screens/prescriptions/templates_index_screen.dart';
+import 'screens/prescriptions/templates_form_screen.dart';
 import 'widgets/app_layout.dart';
 
 class RecetasApp extends StatelessWidget {
@@ -86,6 +88,20 @@ class RecetasApp extends StatelessWidget {
             GoRoute(
               path: '/prescriptions/:id/edit',
               builder: (context, state) => PrescriptionsFormScreen(
+                id: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+            GoRoute(
+              path: '/templates',
+              builder: (context, state) => const TemplatesIndexScreen(),
+            ),
+            GoRoute(
+              path: '/templates/create',
+              builder: (context, state) => const TemplatesFormScreen(),
+            ),
+            GoRoute(
+              path: '/templates/:id/edit',
+              builder: (context, state) => TemplatesFormScreen(
                 id: int.tryParse(state.pathParameters['id'] ?? ''),
               ),
             ),

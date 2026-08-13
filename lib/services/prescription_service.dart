@@ -1,14 +1,18 @@
 import 'dart:typed_data';
 import 'api_service.dart';
+import '../models/pagination.dart';
 import '../models/prescription.dart';
 
 class PrescriptionService {
   final ApiService _api = ApiService();
 
-  Future<List<Prescription>> list({Map<String, String>? queryParams}) async {
+  Future<Paged<Prescription>> list({Map<String, String>? queryParams}) async {
     final response = await _api.get('/prescriptions', queryParams: queryParams);
-    final data = response['data'];
-    return (data as List).map((j) => Prescription.fromJson(j)).toList();
+    final items = (response['data'] as List)
+        .map((j) => Prescription.fromJson(j))
+        .toList();
+    final meta = PaginationMeta.fromJson(response['meta'] as Map<String, dynamic>?);
+    return Paged(items: items, meta: meta);
   }
 
   Future<Prescription> get(dynamic id) async {

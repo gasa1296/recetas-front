@@ -93,7 +93,42 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
               ),
           ]
         ),
+        if (!provider.loading && items.isNotEmpty) _buildPagination(provider),
       ],
+    );
+  }
+
+  Widget _buildPagination(PrescriptionsProvider provider) {
+    return Container(
+      margin: const EdgeInsets.only(top: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Página ${provider.currentPage} de ${provider.lastPage} · ${provider.total} receta(s)',
+            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+          ),
+          Row(
+            children: [
+              TextButton(
+                onPressed: provider.hasPreviousPage ? () => provider.previousPage() : null,
+                child: const Text('Anterior'),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: provider.hasNextPage ? () => provider.nextPage() : null,
+                child: const Text('Siguiente'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
   Widget _buildDataTable(List<Prescription> items) {

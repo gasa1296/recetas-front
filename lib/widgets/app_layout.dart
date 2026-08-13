@@ -21,6 +21,7 @@ class _AppLayoutState extends State<AppLayout> {
     {'name': 'Perfil', 'path': '/profile', 'icon': Icons.person_outlined},
     {'name': 'Consultorios', 'path': '/rooms', 'icon': Icons.local_hospital_outlined},
     {'name': 'Recetas', 'path': '/prescriptions', 'icon': Icons.description_outlined},
+    {'name': 'Plantillas', 'path': '/templates', 'icon': Icons.folder_copy_outlined},
   ];
 
   bool _isActive(String path) {

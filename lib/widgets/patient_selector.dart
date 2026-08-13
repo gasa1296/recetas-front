@@ -24,21 +24,57 @@ class PatientSelector extends StatefulWidget {
 class _PatientSelectorState extends State<PatientSelector> {
   final _controller = TextEditingController();
   final _service = PatientService();
+  final _scrollController = ScrollController();
   List<Patient> _results = [];
   bool _showDropdown = false;
   Timer? _debounce;
+  int _page = 1;
+  int _lastPage = 1;
+  bool _loadingMore = false;
 
   @override
   void initState() {
     super.initState();
     _controller.text = widget.initialIdentification;
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scrollController.dispose();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 40) {
+      _loadMore();
+    }
+  }
+
+  Future<void> _loadMore() async {
+    if (_loadingMore || _page >= _lastPage) return;
+    _loadingMore = true;
+
+    try {
+      final result = await _service.list(queryParams: {
+        'search': _controller.text,
+        'page': '${_page + 1}',
+      });
+      if (!mounted) return;
+      setState(() {
+        _page = result.meta.currentPage;
+        _lastPage = result.meta.lastPage;
+        final seen = _results.map((p) => p.id).toSet();
+        _results = [..._results, ...result.items.where((p) => !seen.contains(p.id))];
+      });
+    } catch (_) {
+    } finally {
+      _loadingMore = false;
+    }
   }
 
   void _onInputChanged(String value) {
@@ -53,11 +89,13 @@ class _PatientSelectorState extends State<PatientSelector> {
         return;
       }
       try {
-        final results = await _service.list(queryParams: {'search': value});
+        final result = await _service.list(queryParams: {'search': value});
         if (mounted) {
           setState(() {
-            _results = results;
-            _showDropdown = results.isNotEmpty;
+            _results = result.items;
+            _page = result.meta.currentPage;
+            _lastPage = result.meta.lastPage;
+            _showDropdown = result.items.isNotEmpty;
           });
         }
       } catch (_) {}
@@ -66,6 +104,8 @@ class _PatientSelectorState extends State<PatientSelector> {
 
   @override
   Widget build(BuildContext context) {
+    final hasMore = _page < _lastPage;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -85,7 +125,7 @@ class _PatientSelectorState extends State<PatientSelector> {
         if (_showDropdown && _results.isNotEmpty)
           Container(
             margin: const EdgeInsets.only(top: 4),
-            constraints: const BoxConstraints(maxHeight: 200),
+            constraints: const BoxConstraints(maxHeight: 240),
             decoration: BoxDecoration(
               color: Colors.white,
               border: Border.all(color: const Color(0xFFE5E7EB)),
@@ -99,10 +139,23 @@ class _PatientSelectorState extends State<PatientSelector> {
               ],
             ),
             child: ListView.builder(
+              controller: _scrollController,
               padding: EdgeInsets.zero,
               shrinkWrap: true,
-              itemCount: _results.length,
+              itemCount: _results.length + (hasMore ? 1 : 0),
               itemBuilder: (context, index) {
+                if (index >= _results.length) {
+                  return const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Center(
+                      child: SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  );
+                }
                 final p = _results[index];
                 return InkWell(
                   onTap: () {

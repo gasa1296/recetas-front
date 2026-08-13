@@ -70,91 +70,14 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return Column(
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          widget.id != null ? 'Editar consultorio' : 'Crear consultorio',
-          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          constraints: const BoxConstraints(maxWidth: 700),
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_error.isNotEmpty)
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brandError.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
-                  ),
-                _buildField('Nombre *', TextFormField(
-                  initialValue: _form.name,
-                  onChanged: (v) => _form = _form.copyWith(name: v),
-                  validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                )),
-                const SizedBox(height: 16),
-                _buildField('Identificación *', TextFormField(
-                  initialValue: _form.identification,
-                  onChanged: (v) => _form = _form.copyWith(identification: v),
-                  validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                )),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildField('Código postal', TextFormField(
-                        initialValue: _form.zip,
-                        onChanged: (v) => _form = _form.copyWith(zip: v),
-                      )),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _buildField('Dirección', TextFormField(
-                        initialValue: _form.address,
-                        onChanged: (v) => _form = _form.copyWith(address: v),
-                      )),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                PhoneListField(
-                  label: 'Teléfono',
-                  phones: _form.phone,
-                  onChanged: (v) => setState(() => _form = _form.copyWith(phone: v)),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    SizedBox(
-                      height: 42,
-                      child: ElevatedButton(
-                        onPressed: _loading ? null : _handleSubmit,
-                        child: Text(_loading ? 'Guardando...' : 'Guardar'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    TextButton(
-                      onPressed: () => context.go('/rooms'),
-                      child: const Text('Cancelar'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: _buildForm(),
           ),
         ),
       ],
@@ -169,6 +92,78 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
         const SizedBox(height: 4),
         child,
       ],
+    );
+  }
+  Widget _buildForm() {
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (_error.isNotEmpty)
+            Container(
+              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: AppTheme.brandError.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+            ),
+          _buildField('Nombre *', TextFormField(
+            initialValue: _form.name,
+            onChanged: (v) => _form = _form.copyWith(name: v),
+            validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+          )),
+          const SizedBox(height: 16),
+          _buildField('Identificación *', TextFormField(
+            initialValue: _form.identification,
+            onChanged: (v) => _form = _form.copyWith(identification: v),
+            validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+          )),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildField('Código postal', TextFormField(
+                  initialValue: _form.zip,
+                  onChanged: (v) => _form = _form.copyWith(zip: v),
+                )),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildField('Dirección', TextFormField(
+                  initialValue: _form.address,
+                  onChanged: (v) => _form = _form.copyWith(address: v),
+                )),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          PhoneListField(
+            label: 'Teléfono',
+            phones: _form.phone,
+            onChanged: (v) => setState(() => _form = _form.copyWith(phone: v)),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              SizedBox(
+                height: 42,
+                child: ElevatedButton(
+                  onPressed: _loading ? null : _handleSubmit,
+                  child: Text(_loading ? 'Guardando...' : 'Guardar'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              TextButton(
+                onPressed: () => context.go('/rooms'),
+                child: const Text('Cancelar'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }

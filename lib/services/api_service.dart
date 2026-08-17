@@ -56,7 +56,7 @@ class ApiService {
       }
       final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
-        debugPrint('ApiService GET <- ${response.statusCode} ${uri}');
+        debugPrint('ApiService GET <- ${response.statusCode} $uri');
         debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
@@ -80,7 +80,7 @@ class ApiService {
       }
       final response = await http.post(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
       if (kDebugMode) {
-        debugPrint('ApiService POST <- ${response.statusCode} ${uri}');
+        debugPrint('ApiService POST <- ${response.statusCode} $uri');
         debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
@@ -104,7 +104,7 @@ class ApiService {
       }
       final response = await http.put(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
       if (kDebugMode) {
-        debugPrint('ApiService PUT <- ${response.statusCode} ${uri}');
+        debugPrint('ApiService PUT <- ${response.statusCode} $uri');
         debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
@@ -126,7 +126,7 @@ class ApiService {
       }
       final response = await http.delete(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
-        debugPrint('ApiService DELETE <- ${response.statusCode} ${uri}');
+        debugPrint('ApiService DELETE <- ${response.statusCode} $uri');
         debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
@@ -148,7 +148,7 @@ class ApiService {
       }
       final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
-        debugPrint('ApiService GET_RAW <- ${response.statusCode} ${uri}');
+        debugPrint('ApiService GET_RAW <- ${response.statusCode} $uri');
         debugPrint('Response body: ${response.body}');
       }
       return response;

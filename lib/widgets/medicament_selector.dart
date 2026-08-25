@@ -105,7 +105,7 @@ class _MedicamentSelectorState extends State<MedicamentSelector> {
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           child: Text(
-                            m.activeIngredient,
+                            '${m.activeIngredient} ${m.concentration}',
                             style: const TextStyle(fontWeight: FontWeight.w500),
                           ),
                         ),

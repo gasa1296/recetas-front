@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/prescription.dart';
+import '../../models/prescription_template.dart';
 import '../../providers/prescriptions_provider.dart';
+import '../../providers/templates_provider.dart';
 import 'dart:developer';
 
 class PrescriptionsShowScreen extends StatefulWidget {
@@ -43,6 +45,60 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         _error = e.toString();
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _saveAsTemplate() async {
+    if (_prescription == null) return;
+
+    final nameController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Guardar como plantilla'),
+        content: TextField(
+          controller: nameController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Nombre de la plantilla',
+            hintText: 'Ej: Control mensual',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Guardar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      final p = _prescription!;
+      final template = PrescriptionTemplate(
+        name: nameController.text.isNotEmpty ? nameController.text : 'Plantilla de receta #${p.id}',
+        medicaments: p.medicaments,
+      );
+
+      try {
+        await context.read<TemplatesProvider>().saveTemplate(null, template);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Plantilla guardada correctamente')),
+          );
+        }
+      } catch (e) {
+        log(e.toString(), name: 'PrescriptionsShowScreen._saveAsTemplate', error: e);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Error al guardar plantilla: $e')),
+          );
+        }
+      }
     }
   }
 
@@ -131,7 +187,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           ),
           Row(
             children: [
-              if (_prescription != null)
+              if (_prescription != null) ...[
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
@@ -151,6 +207,19 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: _saveAsTemplate,
+                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF0F9FF),
+                    foregroundColor: AppTheme.brandPrimary,
+                    side: const BorderSide(color: AppTheme.brandBorder),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  ),
+                  label: const Text('Guardar como plantilla'),
+                ),
+              ],
               const SizedBox(width: 12),
               OutlinedButton(
                 onPressed: () => context.go('/prescriptions'),

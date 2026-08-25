@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/rooms_provider.dart';
 import 'providers/prescriptions_provider.dart';
+import 'providers/templates_provider.dart';
 import 'app.dart';
 
 // Dev-only: accept self-signed certificates while debugging.
@@ -33,6 +34,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()..tryAutoLogin()),
         ChangeNotifierProvider(create: (_) => RoomsProvider()),
         ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
+        ChangeNotifierProvider(create: (_) => TemplatesProvider()),
       ],
       child: const RecetasApp(),
     ),

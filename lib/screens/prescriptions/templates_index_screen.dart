@@ -101,11 +101,6 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
                         ),
                         const SizedBox(height: 4),
-                        if (template.room != null)
-                          Text(
-                            template.room!.name,
-                            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                          ),
                         Text(
                           '${template.medicaments?.length ?? 0} medicamento(s)',
                           style: const TextStyle(fontSize: 13),
@@ -114,8 +109,8 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                         Row(
                           children: [
                             TextButton(
-                              onPressed: () => context.go('/templates/${template.id}/edit'),
-                              child: const Text('Editar'),
+                              onPressed: () => context.go('/prescriptions/create?template_id=${template.id}'),
+                              child: const Text('Aplicar plantilla'),
                             ),
                             TextButton(
                               onPressed: () => _deleteTemplate(template.id!),

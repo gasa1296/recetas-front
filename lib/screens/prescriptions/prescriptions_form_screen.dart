@@ -6,18 +6,21 @@ import '../../models/patient.dart';
 import '../../models/prescription.dart';
 import '../../models/room.dart';
 import '../../models/medicament.dart';
+import '../../models/prescription_template.dart';
 import '../../services/patient_service.dart';
 import '../../services/room_service.dart';
 import '../../services/general_service.dart';
 import '../../providers/prescriptions_provider.dart';
+import '../../providers/templates_provider.dart';
 import '../../widgets/patient_selector.dart';
 import '../../widgets/medicament_selector.dart';
 import '../../widgets/phone_list_field.dart';
 
 class PrescriptionsFormScreen extends StatefulWidget {
   final int? id;
+  final int? templateId;
 
-  const PrescriptionsFormScreen({super.key, this.id});
+  const PrescriptionsFormScreen({super.key, this.id, this.templateId});
 
   @override
   State<PrescriptionsFormScreen> createState() => _PrescriptionsFormScreenState();
@@ -68,6 +71,8 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         if (prescription.patient != null) {
           _patientForm = prescription.patient!;
         }
+      } else if (widget.templateId != null && mounted) {
+        await _applyTemplateById(widget.templateId!);
       }
       setState(() => _initialized = true);
     } finally {
@@ -99,6 +104,65 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
     meds.removeAt(index);
     setState(() => _form = _form.copyWith(medicaments: meds));
+  }
+
+  Future<void> _applyTemplateById(int templateId) async {
+    final template = await context.read<TemplatesProvider>().loadTemplate(templateId);
+    _applyTemplate(template);
+  }
+
+  void _applyTemplate(PrescriptionTemplate template) {
+    final meds = (template.medicaments ?? [])
+        .map((m) => PrescriptionMedicament(
+              id: m.id,
+              activeIngredient: m.activeIngredient,
+              concentration: m.concentration,
+              type: m.type,
+              group: m.group,
+              dosage: m.dosage,
+              frequency: m.frequency,
+              duration: m.duration,
+              medicamentQuantity: m.medicamentQuantity,
+              recommendedBrand: m.recommendedBrand,
+            ))
+        .toList();
+    setState(() => _form = _form.copyWith(medicaments: meds));
+  }
+
+  Future<void> _openTemplatePicker() async {
+    final provider = context.read<TemplatesProvider>();
+    await provider.fetchTemplates();
+    if (!mounted) return;
+
+    final template = await showModalBottomSheet<PrescriptionTemplate>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: provider.items.isEmpty
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('No hay plantillas disponibles.', textAlign: TextAlign.center),
+              )
+            : ListView(
+                shrinkWrap: true,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text(
+                      'Seleccionar plantilla',
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                    ),
+                  ),
+                  ...provider.items.map((t) => ListTile(
+                        title: Text(t.name ?? ''),
+                        subtitle: Text('${t.medicaments?.length ?? 0} medicamento(s)'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.pop(ctx, t),
+                      )),
+                ],
+              ),
+      ),
+    );
+    if (template != null) _applyTemplate(template);
   }
 
   Future<void> _handleSubmit() async {

@@ -113,6 +113,10 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                               child: const Text('Aplicar plantilla'),
                             ),
                             TextButton(
+                              onPressed: () => context.go('/templates/${template.id}/edit'),
+                              child: const Text('Editar'),
+                            ),
+                            TextButton(
                               onPressed: () => _deleteTemplate(template.id!),
                               child: const Text('Eliminar', style: TextStyle(color: AppTheme.brandError)),
                             ),

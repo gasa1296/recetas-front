@@ -20,6 +20,7 @@ class Prescription {
   final String? prettyStatus;
   final String? prescriptionHash;
   final String? expiresAt;
+  final String? createdAt;
   final int? patientId;
   final int? specialtyId;
   final int? roomId;
@@ -45,6 +46,7 @@ class Prescription {
     this.prettyStatus,
     this.prescriptionHash,
     this.expiresAt,
+    this.createdAt,
     this.patientId,
     this.specialtyId,
     this.roomId,
@@ -61,6 +63,11 @@ class Prescription {
   bool get isFullyDispensed => status == 3;
   bool get isExpired => status == 4;
   bool get isNulled => status == 5;
+
+  DateTime? get createdAtDate {
+    if (createdAt == null || createdAt!.isEmpty) return null;
+    return DateTime.tryParse(createdAt!);
+  }
 
   factory Prescription.fromJson(Map<String, dynamic> json) {
     int? parsedStatus;
@@ -86,6 +93,7 @@ class Prescription {
       prettyStatus: json['pretty_status'],
       prescriptionHash: json['prescription_hash'],
       expiresAt: json['expires_at'],
+      createdAt: json['created_at'],
       patientId: json['patient_id'],
       specialtyId: json['specialty_id'],
       roomId: json['room_id'],
@@ -117,6 +125,7 @@ class Prescription {
       'patient_id': patientId,
       'specialty_id': specialtyId,
       'room_id': roomId,
+      if (createdAt != null) 'created_at': createdAt,
       if (medicaments != null)
         'medicaments': medicaments!.map((m) => m.toJson()).toList(),
     };
@@ -138,6 +147,7 @@ class Prescription {
     String? prettyStatus,
     String? prescriptionHash,
     String? expiresAt,
+    String? createdAt,
     int? patientId,
     int? specialtyId,
     int? roomId,
@@ -163,6 +173,7 @@ class Prescription {
       prettyStatus: prettyStatus ?? this.prettyStatus,
       prescriptionHash: prescriptionHash ?? this.prescriptionHash,
       expiresAt: expiresAt ?? this.expiresAt,
+      createdAt: createdAt ?? this.createdAt,
       patientId: patientId ?? this.patientId,
       specialtyId: specialtyId ?? this.specialtyId,
       roomId: roomId ?? this.roomId,

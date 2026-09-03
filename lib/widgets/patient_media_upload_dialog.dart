@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
+import 'api_error_banner.dart';
 
 class MediaUploadResult {
   final Uint8List bytes;
@@ -115,21 +116,11 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                       ),
                     ],
                   ),
-                  if (_errorMessage.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandError.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.brandError),
-                      ),
-                      child: Text(
-                        _errorMessage,
-                        style: const TextStyle(color: AppTheme.brandError, fontSize: 13),
-                      ),
+                  if (_errorMessage.isNotEmpty)
+                    ApiErrorBanner(
+                      error: _errorMessage,
+                      onDismiss: () => setState(() => _errorMessage = ''),
                     ),
-                  ],
                   const SizedBox(height: 16),
                   // File picker box
                   InkWell(

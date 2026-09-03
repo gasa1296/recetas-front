@@ -6,6 +6,7 @@ import '../models/patient.dart';
 import '../models/room.dart';
 import '../services/patient_service.dart';
 import '../services/room_service.dart';
+import 'api_error_banner.dart';
 
 class AppointmentFormDialog extends StatefulWidget {
   final Appointment? appointment;
@@ -165,21 +166,11 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                             ),
                           ],
                         ),
-                        if (_errorMessage.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppTheme.brandError.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppTheme.brandError),
-                            ),
-                            child: Text(
-                              _errorMessage,
-                              style: const TextStyle(color: AppTheme.brandError, fontSize: 13),
-                            ),
+                        if (_errorMessage.isNotEmpty)
+                          ApiErrorBanner(
+                            error: _errorMessage,
+                            onDismiss: () => setState(() => _errorMessage = ''),
                           ),
-                        ],
                         const SizedBox(height: 16),
                         // Paciente
                         DropdownButtonFormField<int>(

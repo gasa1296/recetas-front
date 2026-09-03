@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/theme.dart';
 import '../models/examination.dart';
+import 'api_error_banner.dart';
 
 class ExaminationFormData {
   final String name;
@@ -154,18 +155,11 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                       ),
                     ],
                   ),
-                  if (_errorMessage.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandError.withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppTheme.brandError),
-                      ),
-                      child: Text(_errorMessage, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+                  if (_errorMessage.isNotEmpty)
+                    ApiErrorBanner(
+                      error: _errorMessage,
+                      onDismiss: () => setState(() => _errorMessage = ''),
                     ),
-                  ],
                   const SizedBox(height: 18),
                   // Nombre del examen
                   TextFormField(

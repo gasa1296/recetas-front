@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
@@ -5,6 +8,8 @@ import '../models/profile.dart';
 import '../models/specialty.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/phone_list_field.dart';
+import '../widgets/signature_pad_dialog.dart';
+import '../widgets/api_error_banner.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -29,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             lastName: auth.user!.lastName,
             identification: auth.user!.identification,
             email: auth.user!.email,
+            savedSignature: auth.user!.savedSignature,
             phone: List<String>.from(auth.user!.phone),
             specialty: auth.user!.specialty ??
                 Specialty(
@@ -66,6 +72,138 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Uint8List? _safeDecodeBase64(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      String clean = raw.trim();
+      if (clean.contains(',')) {
+        clean = clean.split(',').last;
+      }
+      return base64Decode(clean);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _handleDrawSignature() async {
+    final result = await showDialog<SignatureResult>(
+      context: context,
+      builder: (ctx) => SignaturePadDialog(
+        isProfileSaveOnly: true,
+        initialSavedSignature: _form.savedSignature,
+      ),
+    );
+
+    if (result != null && mounted) {
+      await _saveSignature(result.signature);
+    }
+  }
+
+  Future<void> _handleUploadSignatureImage() async {
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['png', 'jpg', 'jpeg'],
+      );
+
+      if (file != null) {
+        final bytes = await file.readAsBytes();
+        final base64String = base64Encode(bytes);
+        await _saveSignature(base64String);
+      }
+    } catch (e) {
+      setState(() => _error = 'Error al cargar imagen de firma: $e');
+    }
+  }
+
+  Future<void> _saveSignature(String base64Sig) async {
+    setState(() {
+      _loading = true;
+      _error = '';
+      _success = '';
+    });
+
+    try {
+      final auth = context.read<AuthProvider>();
+      await auth.updateProfile({
+        ..._form.toJson(),
+        'saved_signature': base64Sig,
+      });
+
+      if (mounted) {
+        setState(() {
+          _form = auth.user ?? _form.copyWith(savedSignature: base64Sig);
+          _success = 'Firma médica guardada con éxito en su perfil.';
+          _loading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = 'Error al guardar firma: $e';
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _handleDeleteSignature() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Eliminar Firma Guardada'),
+        content: const Text(
+          '¿Está seguro de que desea eliminar su firma guardada? Deberá trazarla manualmente al emitir cada receta.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.brandError,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      setState(() {
+        _loading = true;
+        _error = '';
+        _success = '';
+      });
+
+      try {
+        final auth = context.read<AuthProvider>();
+        await auth.updateProfile({
+          ..._form.toJson(),
+          'saved_signature': null,
+        });
+
+        if (mounted) {
+          setState(() {
+            _form = auth.user ?? _form.copyWith(savedSignature: null);
+            _success = 'Firma guardada eliminada con éxito.';
+            _loading = false;
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _error = 'Error al eliminar firma: $e';
+            _loading = false;
+          });
+        }
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final initials = '${_form.firstName.isNotEmpty ? _form.firstName[0].toUpperCase() : ''}${_form.lastName.isNotEmpty ? _form.lastName[0].toUpperCase() : ''}';
@@ -80,7 +218,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 24),
 
         if (_success.isNotEmpty) _buildAlert(_success, AppTheme.brandSuccess, Icons.check_circle_outline),
-        if (_error.isNotEmpty) _buildAlert(_error, AppTheme.brandError, Icons.error_outline),
+        if (_error.isNotEmpty) ApiErrorBanner(error: _error, onDismiss: () => setState(() => _error = '')),
 
         LayoutBuilder(
           builder: (context, constraints) {
@@ -104,6 +242,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         flex: 4,
                         child: Column(
                           children: [
+                            _buildSignatureCard(),
+                            const SizedBox(height: 24),
                             _buildSecurityCard(),
                             const SizedBox(height: 24),
                             _buildSaveActionCard(),
@@ -117,6 +257,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _buildPersonalInfoCard(),
                       const SizedBox(height: 24),
                       _buildSpecialtyCard(),
+                      const SizedBox(height: 24),
+                      _buildSignatureCard(),
                       const SizedBox(height: 24),
                       _buildSecurityCard(),
                       const SizedBox(height: 24),
@@ -399,6 +541,180 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSignatureCard() {
+    final hasSig = _form.hasSavedSignature;
+    final sigBytes = hasSig ? _safeDecodeBase64(_form.savedSignature) : null;
+
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppTheme.brandPrimary.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.draw_rounded, color: AppTheme.brandPrimary, size: 18),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Firma Médica Manuscrita',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
+              ),
+              if (hasSig)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(color: const Color(0xFF86EFAC)),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF15803D)),
+                      SizedBox(width: 4),
+                      Text(
+                        'Activa',
+                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Firma gráfica que se estampará en las recetas emitidas.',
+            style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+          ),
+          const SizedBox(height: 16),
+          if (hasSig) ...[
+            Container(
+              width: double.infinity,
+              height: 120,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 4,
+                    offset: const Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: sigBytes != null
+                    ? Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Image.memory(sigBytes, fit: BoxFit.contain),
+                      )
+                    : const Text(
+                        'Firma registrada (vista previa no disponible)',
+                        style: TextStyle(fontSize: 11, color: Colors.grey),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _handleDrawSignature,
+                  icon: const Icon(Icons.edit, size: 15),
+                  label: const Text('Trazar Nueva', style: TextStyle(fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _loading ? null : _handleUploadSignatureImage,
+                  icon: const Icon(Icons.upload_file_rounded, size: 15),
+                  label: const Text('Subir Imagen', style: TextStyle(fontSize: 12)),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: _loading ? null : _handleDeleteSignature,
+                  icon: const Icon(Icons.delete_outline, size: 15, color: AppTheme.brandError),
+                  label: const Text('Eliminar', style: TextStyle(fontSize: 12, color: AppTheme.brandError)),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                ),
+              ],
+            ),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+              ),
+              child: Column(
+                children: [
+                  Icon(Icons.history_edu_rounded, size: 36, color: Colors.grey.shade400),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'No tienes una firma guardada.',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.brandText),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Regístrala una vez para estamparla automáticamente en tus recetas médicas.',
+                    style: TextStyle(fontSize: 11.5, color: AppTheme.brandTextSecondary),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        onPressed: _loading ? null : _handleDrawSignature,
+                        icon: const Icon(Icons.draw_rounded, size: 16),
+                        label: const Text('Trazar Firma', style: TextStyle(fontSize: 12)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.brandPrimary,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        onPressed: _loading ? null : _handleUploadSignatureImage,
+                        icon: const Icon(Icons.upload_file_rounded, size: 16),
+                        label: const Text('Subir Imagen', style: TextStyle(fontSize: 12)),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );

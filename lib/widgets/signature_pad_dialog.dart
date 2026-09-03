@@ -1,16 +1,31 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
 
+class SignatureResult {
+  final String signature;
+  final bool saveToProfile;
+
+  const SignatureResult({
+    required this.signature,
+    this.saveToProfile = false,
+  });
+}
+
 class SignaturePadDialog extends StatefulWidget {
   final String title;
   final String description;
+  final String? initialSavedSignature;
+  final bool isProfileSaveOnly;
 
   const SignaturePadDialog({
     super.key,
     this.title = 'Emitir y Firmar Récipe',
-    this.description = 'Trace su firma médica en el recuadro a continuación para estamparla y sellar el documento.',
+    this.description = 'Seleccione su firma guardada o trace una nueva para estamparla y sellar el documento.',
+    this.initialSavedSignature,
+    this.isProfileSaveOnly = false,
   });
 
   @override
@@ -20,11 +35,39 @@ class SignaturePadDialog extends StatefulWidget {
 class _SignaturePadDialogState extends State<SignaturePadDialog> {
   final List<Offset?> _points = [];
   bool _submitting = false;
+  late int _modeIndex; // 0 = Guardada, 1 = Trazar nueva
+  late bool _saveToProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    final hasSaved = widget.initialSavedSignature != null && widget.initialSavedSignature!.trim().isNotEmpty;
+    if (widget.isProfileSaveOnly) {
+      _modeIndex = 1;
+      _saveToProfile = true;
+    } else {
+      _modeIndex = hasSaved ? 0 : 1;
+      _saveToProfile = true;
+    }
+  }
 
   void _clear() {
     setState(() {
       _points.clear();
     });
+  }
+
+  Uint8List? _safeDecodeBase64(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      String clean = raw.trim();
+      if (clean.contains(',')) {
+        clean = clean.split(',').last;
+      }
+      return base64Decode(clean);
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<String?> _exportSignatureAsBase64() async {
@@ -61,30 +104,52 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final hasSaved = widget.initialSavedSignature != null && widget.initialSavedSignature!.trim().isNotEmpty;
     final hasDrawn = _points.where((p) => p != null).length >= 5;
+    final savedBytes = hasSaved ? _safeDecodeBase64(widget.initialSavedSignature) : null;
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 480),
+        constraints: const BoxConstraints(maxWidth: 500),
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Header
               Row(
                 children: [
-                  const Icon(Icons.draw, color: AppTheme.brandPrimary, size: 28),
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppTheme.brandPrimary.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.draw_rounded, color: AppTheme.brandPrimary, size: 24),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      widget.title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandText,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.isProfileSaveOnly ? 'Registrar Firma Médica' : widget.title,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandText,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          widget.isProfileSaveOnly
+                              ? 'Trace su firma manuscrita para guardarla en su perfil.'
+                              : widget.description,
+                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                        ),
+                      ],
                     ),
                   ),
                   IconButton(
@@ -93,85 +158,285 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Text(
-                widget.description,
-                style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-              ),
               const SizedBox(height: 16),
-              Container(
-                width: 400,
-                height: 200,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: Colors.grey.shade300, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: GestureDetector(
-                        onPanStart: (details) {
-                          setState(() {
-                            _points.add(details.localPosition);
-                          });
-                        },
-                        onPanUpdate: (details) {
-                          setState(() {
-                            _points.add(details.localPosition);
-                          });
-                        },
-                        onPanEnd: (details) {
-                          setState(() {
-                            _points.add(null);
-                          });
-                        },
-                        child: CustomPaint(
-                          painter: _SignaturePainter(points: _points),
-                          size: Size.infinite,
-                        ),
-                      ),
-                    ),
-                    if (!hasDrawn)
-                      const Positioned.fill(
-                        child: IgnorePointer(
-                          child: Center(
-                            child: Text(
-                              'Firme aquí',
-                              style: TextStyle(
-                                color: Color(0xFF94A3B8),
-                                fontSize: 16,
-                                fontStyle: FontStyle.italic,
-                              ),
+
+              // Segmented Selector if Saved Signature exists and not in save-only mode
+              if (hasSaved && !widget.isProfileSaveOnly) ...[
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _modeIndex = 0),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _modeIndex == 0 ? Colors.white : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _modeIndex == 0
+                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)]
+                                  : null,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.bookmark_added_rounded,
+                                  size: 16,
+                                  color: _modeIndex == 0 ? AppTheme.brandPrimary : Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Usar Firma Guardada',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: _modeIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                                    color: _modeIndex == 0 ? AppTheme.brandPrimary : Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    Positioned(
-                      bottom: 8,
-                      right: 8,
-                      child: TextButton.icon(
-                        onPressed: hasDrawn ? _clear : null,
-                        icon: const Icon(Icons.refresh, size: 16),
-                        label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
-                        style: TextButton.styleFrom(
-                          foregroundColor: Colors.grey.shade700,
-                          backgroundColor: Colors.grey.shade100,
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _modeIndex = 1),
+                          borderRadius: BorderRadius.circular(8),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            decoration: BoxDecoration(
+                              color: _modeIndex == 1 ? Colors.white : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: _modeIndex == 1
+                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)]
+                                  : null,
+                            ),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.gesture_rounded,
+                                  size: 16,
+                                  color: _modeIndex == 1 ? AppTheme.brandPrimary : Colors.grey.shade600,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Trazar Nueva Firma',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: _modeIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                                    color: _modeIndex == 1 ? AppTheme.brandPrimary : Colors.grey.shade700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(height: 20),
+                const SizedBox(height: 16),
+              ],
+
+              // Content according to mode
+              if (_modeIndex == 0 && hasSaved && !widget.isProfileSaveOnly) ...[
+                // Saved signature preview
+                Container(
+                  width: double.infinity,
+                  height: 190,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5), width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      if (savedBytes != null)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Image.memory(
+                            savedBytes,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      else
+                        const Text(
+                          'No se pudo previsualizar la firma guardada.',
+                          style: TextStyle(color: Colors.grey, fontSize: 12),
+                        ),
+                      Positioned(
+                        top: 8,
+                        right: 8,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDCFCE7),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: const Color(0xFF86EFAC)),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF15803D)),
+                              SizedBox(width: 4),
+                              Text(
+                                'Firma Guardada',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Esta firma registrada en su perfil profesional se estampará automáticamente en el documento.',
+                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              ] else ...[
+                // Drawing Canvas
+                Container(
+                  width: double.infinity,
+                  height: 190,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: GestureDetector(
+                          onPanStart: (details) {
+                            setState(() {
+                              _points.add(details.localPosition);
+                            });
+                          },
+                          onPanUpdate: (details) {
+                            setState(() {
+                              _points.add(details.localPosition);
+                            });
+                          },
+                          onPanEnd: (details) {
+                            setState(() {
+                              _points.add(null);
+                            });
+                          },
+                          child: CustomPaint(
+                            painter: _SignaturePainter(points: _points),
+                            size: Size.infinite,
+                          ),
+                        ),
+                      ),
+                      if (!hasDrawn)
+                        const Positioned.fill(
+                          child: IgnorePointer(
+                            child: Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.draw, color: Color(0xFFCBD5E1), size: 32),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Trace su firma manuscrita aquí',
+                                    style: TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 14,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      Positioned(
+                        bottom: 8,
+                        right: 8,
+                        child: TextButton.icon(
+                          onPressed: hasDrawn ? _clear : null,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.grey.shade700,
+                            backgroundColor: Colors.grey.shade100,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Checkbox to save to profile
+                if (!widget.isProfileSaveOnly)
+                  InkWell(
+                    onTap: () => setState(() => _saveToProfile = !_saveToProfile),
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 24,
+                            height: 24,
+                            child: Checkbox(
+                              value: _saveToProfile,
+                              onChanged: (v) => setState(() => _saveToProfile = v ?? false),
+                              activeColor: AppTheme.brandPrimary,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              hasSaved
+                                  ? 'Actualizar y guardar esta nueva firma en mi perfil profesional'
+                                  : 'Guardar esta firma en mi perfil profesional para futuras recetas',
+                              style: const TextStyle(fontSize: 12.5, color: AppTheme.brandText),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+
+              const SizedBox(height: 18),
+
+              // Action Buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
@@ -180,36 +445,69 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                     child: const Text('Cancelar'),
                   ),
                   const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: (_submitting || !hasDrawn)
-                        ? null
-                        : () async {
-                            setState(() => _submitting = true);
-                            try {
-                              final base64Signature = await _exportSignatureAsBase64();
-                              if (context.mounted) {
-                                Navigator.pop(context, base64Signature);
+                  if (_modeIndex == 0 && hasSaved && !widget.isProfileSaveOnly)
+                    ElevatedButton.icon(
+                      onPressed: _submitting
+                          ? null
+                          : () {
+                              Navigator.pop(
+                                context,
+                                SignatureResult(
+                                  signature: widget.initialSavedSignature!,
+                                  saveToProfile: false,
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.verified, size: 18),
+                      label: const Text('Usar Firma Guardada y Emitir'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
+                    )
+                  else
+                    ElevatedButton.icon(
+                      onPressed: (_submitting || !hasDrawn)
+                          ? null
+                          : () async {
+                              setState(() => _submitting = true);
+                              try {
+                                final base64Signature = await _exportSignatureAsBase64();
+                                if (base64Signature != null && context.mounted) {
+                                  Navigator.pop(
+                                    context,
+                                    SignatureResult(
+                                      signature: base64Signature,
+                                      saveToProfile: _saveToProfile,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _submitting = false);
+                                }
                               }
-                            } finally {
-                              if (mounted) {
-                                setState(() => _submitting = false);
-                              }
-                            }
-                          },
-                    icon: _submitting
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                          )
-                        : const Icon(Icons.verified, size: 18),
-                    label: const Text('Firmar y Emitir'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            },
+                      icon: _submitting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : Icon(
+                              widget.isProfileSaveOnly ? Icons.save_rounded : Icons.verified,
+                              size: 18,
+                            ),
+                      label: Text(
+                        widget.isProfileSaveOnly ? 'Guardar Firma' : 'Firmar y Emitir',
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ],

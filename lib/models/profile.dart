@@ -7,6 +7,7 @@ class Profile {
   final String identification;
   final String email;
   final List<String> phone;
+  final String? savedSignature;
   final List<Room>? rooms;
   final Specialty? specialty;
 
@@ -16,9 +17,12 @@ class Profile {
     this.identification = '',
     this.email = '',
     this.phone = const [],
+    this.savedSignature,
     this.rooms,
     this.specialty,
   });
+
+  bool get hasSavedSignature => savedSignature != null && savedSignature!.trim().isNotEmpty;
 
   factory Profile.fromJson(Map<String, dynamic> json) {
     return Profile(
@@ -26,6 +30,7 @@ class Profile {
       lastName: '${json['last_name'] ?? ''}',
       identification: '${json['identification'] ?? ''}',
       email: '${json['email'] ?? ''}',
+      savedSignature: json['saved_signature'],
       phone: json['phone'] != null
           ? List<String>.from((json['phone'] as List).map((e) => e.toString()))
           : [],
@@ -45,6 +50,7 @@ class Profile {
       'identification': identification,
       'email': email,
       'phone': phone,
+      if (savedSignature != null) 'saved_signature': savedSignature,
       if (specialty != null) 'specialty': specialty!.toJson(),
     };
   }
@@ -55,6 +61,7 @@ class Profile {
     String? identification,
     String? email,
     List<String>? phone,
+    String? savedSignature,
     Specialty? specialty,
   }) {
     return Profile(
@@ -63,6 +70,7 @@ class Profile {
       identification: identification ?? this.identification,
       email: email ?? this.email,
       phone: phone ?? this.phone,
+      savedSignature: savedSignature ?? this.savedSignature,
       specialty: specialty ?? this.specialty,
     );
   }

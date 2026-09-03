@@ -15,6 +15,7 @@ import '../../providers/templates_provider.dart';
 import '../../widgets/patient_selector.dart';
 import '../../widgets/medicament_selector.dart';
 import '../../widgets/phone_list_field.dart';
+import '../../widgets/api_error_banner.dart';
 import '../patients/patient_examinations_screen.dart';
 
 class PrescriptionsFormScreen extends StatefulWidget {
@@ -314,15 +315,9 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Widget _buildError() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: AppTheme.brandError.withValues(alpha: 0.06),
-        border: Border.all(color: AppTheme.brandError.withValues(alpha: 0.2)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+    return ApiErrorBanner(
+      error: _error,
+      onDismiss: () => setState(() => _error = ''),
     );
   }
 

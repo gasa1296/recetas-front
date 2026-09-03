@@ -5,6 +5,7 @@ import '../../config/theme.dart';
 import '../../models/room.dart';
 import '../../providers/rooms_provider.dart';
 import '../../widgets/phone_list_field.dart';
+import '../../widgets/api_error_banner.dart';
 
 class RoomsFormScreen extends StatefulWidget {
   final int? id;
@@ -157,23 +158,9 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (_error.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                margin: const EdgeInsets.only(bottom: 20),
-                decoration: BoxDecoration(
-                  color: AppTheme.brandError.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.brandError.withValues(alpha: 0.3)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.error_outline, color: AppTheme.brandError, size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
-                    ),
-                  ],
-                ),
+              ApiErrorBanner(
+                error: _error,
+                onDismiss: () => setState(() => _error = ''),
               ),
 
             Row(

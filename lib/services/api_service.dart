@@ -246,21 +246,121 @@ class ApiException implements Exception {
 
   ApiException(this.message, {this.statusCode, this.errors});
 
-  @override
-  String toString() {
-    if (errors != null && errors!.isNotEmpty) {
-      final messages = <String>[];
-      for (final entry in errors!.entries) {
-        if (entry.value is List) {
-          messages.addAll((entry.value as List).map((e) => e.toString()));
-        } else {
-          messages.add(entry.value.toString());
-        }
-      }
-      if (messages.isNotEmpty) {
-        return messages.join('\n');
+  bool get isValidationError =>
+      statusCode == 422 ||
+      message.toLowerCase().contains('validation_failed') ||
+      message.toLowerCase().contains('validation failed') ||
+      (errors != null && errors!.isNotEmpty);
+
+  Map<String, List<String>> get fieldErrors {
+    final result = <String, List<String>>{};
+    if (errors == null) return result;
+
+    for (final entry in errors!.entries) {
+      final key = entry.key;
+      final val = entry.value;
+      if (val is List) {
+        result[key] = val.map((e) => e.toString()).toList();
+      } else if (val != null) {
+        result[key] = [val.toString()];
       }
     }
+    return result;
+  }
+
+  static String formatFieldName(String field) {
+    const dict = <String, String>{
+      'email': 'Correo electrónico',
+      'password': 'Contraseña',
+      'password_confirmation': 'Confirmación de contraseña',
+      'first_name': 'Nombre',
+      'last_name': 'Apellido',
+      'identification': 'Cédula / Identificación',
+      'phone': 'Teléfono',
+      'gender': 'Género',
+      'birth_date': 'Fecha de nacimiento',
+      'address': 'Dirección',
+      'name': 'Nombre',
+      'description': 'Descripción',
+      'diagnostic': 'Diagnóstico',
+      'diet': 'Dieta',
+      'comments': 'Comentarios / Indicaciones',
+      'allergy': 'Alergias',
+      'room_id': 'Consultorio',
+      'patient_id': 'Paciente',
+      'specialty_id': 'Especialidad',
+      'temp': 'Temperatura',
+      'weight': 'Peso',
+      'height': 'Altura',
+      'pressure': 'Presión arterial',
+      'saturation': 'Saturación de oxígeno',
+      'ppm': 'PPM',
+      'signature': 'Firma médica',
+      'save_signature': 'Guardar firma',
+      'saved_signature': 'Firma guardada',
+      'medicaments': 'Medicamentos',
+      'active_ingredient': 'Principio activo',
+      'dosage': 'Dosis',
+      'frequency': 'Frecuencia',
+      'duration': 'Duración',
+      'medicament_quantity': 'Cantidad de medicamento',
+      'medicament_quantity_letters': 'Cantidad en letras',
+      'recommended_brand': 'Marca comercial sugerida',
+      'examined_at': 'Fecha de examen',
+      'laboratory_name': 'Laboratorio / Centro',
+      'findings': 'Hallazgos',
+      'scheduled_at': 'Fecha y hora programada',
+      'starts_at': 'Hora de inicio',
+      'ends_at': 'Hora de fin',
+      'reason': 'Motivo',
+      'status': 'Estado',
+      'type': 'Tipo',
+      'file': 'Archivo',
+      'notes': 'Notas',
+    };
+
+    final lower = field.toLowerCase();
+    if (dict.containsKey(lower)) {
+      return '${dict[lower]} ($field)';
+    }
+
+    if (field.contains('.')) {
+      final parts = field.split('.');
+      final lastPart = parts.last;
+      final humanLast = dict[lastPart.toLowerCase()] ?? lastPart;
+      return '$humanLast ($field)';
+    }
+
+    final pretty = field.replaceAll('_', ' ');
+    if (pretty.isNotEmpty) {
+      return '${pretty[0].toUpperCase()}${pretty.substring(1)} ($field)';
+    }
+    return field;
+  }
+
+  @override
+  String toString() {
+    if (isValidationError && errors != null && errors!.isNotEmpty) {
+      final buffer = StringBuffer();
+      final header = (message.isNotEmpty && message.toLowerCase() != 'validation_failed')
+          ? 'Error de validación (validation_failed) - $message'
+          : 'Error de validación (validation_failed)';
+      buffer.writeln(header);
+      buffer.writeln('Campos incorrectos:');
+
+      for (final entry in fieldErrors.entries) {
+        final fieldLabel = formatFieldName(entry.key);
+        for (final msg in entry.value) {
+          buffer.writeln('• $fieldLabel: $msg');
+        }
+      }
+      return buffer.toString().trim();
+    }
+
+    if (message.toLowerCase() == 'validation_failed') {
+      return 'Error de validación (validation_failed): Por favor verifica los campos del formulario.';
+    }
+
     return message;
   }
 }

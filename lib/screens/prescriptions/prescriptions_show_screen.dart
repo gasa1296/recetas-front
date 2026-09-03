@@ -10,12 +10,14 @@ import '../../config/theme.dart';
 import '../../models/appointment.dart';
 import '../../models/prescription.dart';
 import '../../models/prescription_template.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/prescriptions_provider.dart';
 import '../../providers/templates_provider.dart';
 import '../../services/appointment_service.dart';
 import '../../services/prescription_service.dart';
 import '../../widgets/appointment_form_dialog.dart';
 import '../../widgets/signature_pad_dialog.dart';
+import '../../widgets/api_error_banner.dart';
 import 'dart:developer';
 
 class PrescriptionsShowScreen extends StatefulWidget {
@@ -196,18 +198,27 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   Future<void> _handleSignAndEmit() async {
     if (_prescription == null) return;
 
-    final signature = await showDialog<String>(
+    final auth = context.read<AuthProvider>();
+    final prescriptionsProvider = context.read<PrescriptionsProvider>();
+    final result = await showDialog<SignatureResult>(
       context: context,
-      builder: (ctx) => const SignaturePadDialog(),
+      builder: (ctx) => SignaturePadDialog(
+        initialSavedSignature: auth.user?.savedSignature,
+      ),
     );
 
-    if (signature != null && mounted) {
+    if (result != null && mounted) {
       setState(() => _loading = true);
       try {
-        final updated = await context.read<PrescriptionsProvider>().finishPrescription(
-              widget.id,
-              signature: signature,
-            );
+        final updated = await prescriptionsProvider.finishPrescription(
+          widget.id,
+          signature: result.signature,
+          saveSignature: result.saveToProfile,
+        );
+
+        if (result.saveToProfile) {
+          await auth.fetchProfile();
+        }
         if (mounted) {
           setState(() {
             _prescription = updated;
@@ -274,6 +285,63 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         }
       } catch (e) {
         log(e.toString(), name: 'PrescriptionsShowScreen._handleNullPrescription', error: e);
+        if (mounted) {
+          setState(() {
+            _error = e.toString();
+            _loading = false;
+          });
+        }
+      }
+    }
+  }
+
+  Future<void> _handleResendPrescription() async {
+    if (_prescription == null) return;
+    final patientEmail = _prescription!.patient?.email;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Reenviar Receta al Paciente'),
+        content: Text(
+          patientEmail != null && patientEmail.isNotEmpty
+              ? '¿Desea reenviar la receta médica y el PDF firmado al correo del paciente ($patientEmail)?'
+              : 'El paciente no tiene un correo electrónico registrado en su ficha. Para reenviarle la receta, actualice los datos del paciente con una dirección de correo válida.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          if (patientEmail != null && patientEmail.isNotEmpty)
+            ElevatedButton.icon(
+              icon: const Icon(Icons.send_rounded, size: 18),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0284C7),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              label: const Text('Reenviar Receta'),
+            ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      setState(() => _loading = true);
+      try {
+        await context.read<PrescriptionsProvider>().resendPrescription(widget.id);
+        if (mounted) {
+          setState(() => _loading = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('¡Receta reenviada con éxito a $patientEmail!'),
+              backgroundColor: const Color(0xFF166534),
+            ),
+          );
+        }
+      } catch (e) {
+        log(e.toString(), name: 'PrescriptionsShowScreen._handleResendPrescription', error: e);
         if (mounted) {
           setState(() {
             _error = e.toString();
@@ -479,14 +547,9 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   }
 
   Widget _buildError() {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.brandError.withValues(alpha: 0.06),
-        border: Border.all(color: AppTheme.brandError.withValues(alpha: 0.2)),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+    return ApiErrorBanner(
+      error: _error,
+      onDismiss: () => setState(() => _error = ''),
     );
   }
 
@@ -679,7 +742,17 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
                 ),
-                if (p.isActive)
+                if (p.isActive) ...[
+                  ElevatedButton.icon(
+                    onPressed: _handleResendPrescription,
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('Reenviar al paciente'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF0284C7),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    ),
+                  ),
                   OutlinedButton.icon(
                     onPressed: _handleNullPrescription,
                     icon: const Icon(Icons.block, size: 18, color: Color(0xFFDC2626)),
@@ -690,6 +763,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     ),
                   ),
+                ],
               ],
             ),
           ],
@@ -728,7 +802,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             ),
             const SizedBox(width: 16),
             OutlinedButton.icon(
-              onPressed: () => context.go('/prescriptions/form/${p.id}'),
+              onPressed: () => context.go('/prescriptions/${p.id}/edit'),
               icon: const Icon(Icons.edit, size: 16),
               label: const Text('Editar'),
               style: OutlinedButton.styleFrom(

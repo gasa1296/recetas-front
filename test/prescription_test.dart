@@ -47,5 +47,17 @@ void main() {
       expect(med.activeIngredient, 'Amoxicilina');
       expect(med.recommendedBrand, 'Amoxil');
     });
+
+    test('parses createdAt and exposes createdAtDate getter', () {
+      final p = Prescription.fromJson({
+        'id': 1,
+        'created_at': '2026-09-03T10:30:00.000000Z',
+      });
+      expect(p.createdAt, '2026-09-03T10:30:00.000000Z');
+      expect(p.createdAtDate, isNotNull);
+      expect(p.createdAtDate!.year, 2026);
+      expect(p.createdAtDate!.month, 9);
+      expect(p.createdAtDate!.day, 3);
+    });
   });
 }

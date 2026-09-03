@@ -34,9 +34,10 @@ class PrescriptionService {
     await _api.delete('/prescriptions/$id');
   }
 
-  Future<Prescription> finish(dynamic id, {String? signature}) async {
+  Future<Prescription> finish(dynamic id, {String? signature, bool? saveSignature}) async {
     final response = await _api.post('/prescriptions/$id/finish', body: {
       'signature': ?signature,
+      'save_signature': ?saveSignature,
     });
     return Prescription.fromJson(response['data']);
   }
@@ -56,5 +57,9 @@ class PrescriptionService {
       throw Exception('El documento recibido no es un PDF válido.');
     }
     return bytes;
+  }
+
+  Future<void> resend(dynamic id) async {
+    await _api.post('/prescriptions/$id/resend');
   }
 }

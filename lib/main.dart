@@ -3,11 +3,16 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
 import 'providers/rooms_provider.dart';
 import 'providers/prescriptions_provider.dart';
 import 'providers/templates_provider.dart';
+import 'providers/appointments_provider.dart';
+import 'providers/patient_media_provider.dart';
+import 'providers/examinations_provider.dart';
+import 'providers/statistics_provider.dart';
 import 'app.dart';
 
 // Dev-only: accept self-signed certificates while debugging.
@@ -23,6 +28,7 @@ class DevHttpOverrides extends HttpOverrides {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
+  await initializeDateFormatting('es', null);
 
   if (kDebugMode) {
     HttpOverrides.global = DevHttpOverrides();
@@ -35,6 +41,10 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => RoomsProvider()),
         ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
         ChangeNotifierProvider(create: (_) => TemplatesProvider()),
+        ChangeNotifierProvider(create: (_) => AppointmentsProvider()),
+        ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
+        ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
+        ChangeNotifierProvider(create: (_) => StatisticsProvider()),
       ],
       child: const RecetasApp(),
     ),

@@ -71,6 +71,11 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    if ((_form.medicaments ?? []).isEmpty) {
+      setState(() => _error = 'Debes agregar al menos un medicamento a la plantilla.');
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error = '';
@@ -89,40 +94,36 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_initialized) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 60),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
 
-    return SingleChildScrollView(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                if (_error.isNotEmpty) _buildError(),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    children: [
-                      _buildDataSection(),
-                      const SizedBox(height: 20),
-                      _buildMedicamentsSection(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    final isEditing = widget.id != null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHeader(isEditing),
+        const SizedBox(height: 24),
+        if (_error.isNotEmpty) _buildError(),
+        Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildDataSection(),
+              const SizedBox(height: 24),
+              _buildMedicamentsSection(),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildHeader(bool isEditing) {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -138,26 +139,37 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'INTERFAZ CLÍNICA',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                  'ESQUEMAS CLÍNICOS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.brandSecondary,
+                    letterSpacing: 1.5,
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  widget.id != null ? 'Editar plantilla' : 'Crear plantilla',
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                  isEditing ? 'Editar Plantilla de Receta' : 'Nueva Plantilla de Receta',
+                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Configura los fármacos, dosis, frecuencias y sugerencias comerciales habituales.',
+                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
                 ),
               ],
             ),
           ),
-          OutlinedButton(
+          const SizedBox(width: 16),
+          OutlinedButton.icon(
             onPressed: () => context.go('/templates'),
+            icon: const Icon(Icons.arrow_back, size: 16),
+            label: const Text('Volver a la lista'),
             style: OutlinedButton.styleFrom(
-              backgroundColor: const Color(0xFFF1F5F9),
               foregroundColor: AppTheme.brandPrimary,
-              side: const BorderSide(color: AppTheme.brandBorder),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
-            child: const Text('Volver a la lista'),
           ),
         ],
       ),
@@ -166,18 +178,98 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
 
   Widget _buildError() {
     return Container(
-      padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      margin: const EdgeInsets.only(bottom: 20),
       decoration: BoxDecoration(
-        color: AppTheme.brandError.withValues(alpha: 0.06),
-        border: Border.all(color: AppTheme.brandError.withValues(alpha: 0.2)),
-        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.brandError.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.brandError.withValues(alpha: 0.3)),
       ),
-      child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline, color: AppTheme.brandError, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(_error, style: const TextStyle(color: AppTheme.brandError, fontSize: 13)),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildSection({required String title, required List<Widget> children}) {
+  Widget _buildDataSection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.bookmark_outline, color: AppTheme.brandAccent, size: 20),
+              SizedBox(width: 8),
+              Text(
+                'Identificación del Esquema / Plantilla',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Nombre de la Plantilla *',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  initialValue: _form.name,
+                  decoration: const InputDecoration(
+                    hintText: 'Ej. Tratamiento Infección Respiratoria Alta, HTA Leve, etc.',
+                  ),
+                  onChanged: (v) => _form = _form.copyWith(name: v),
+                  validator: (v) => v == null || v.trim().isEmpty ? 'El nombre de la plantilla es obligatorio' : null,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _medField(String label, String? value, ValueChanged<String> onChanged, {double? width}) {
+    return SizedBox(
+      width: width ?? 140,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandTextSecondary)),
+          const SizedBox(height: 4),
+          TextFormField(
+            initialValue: value,
+            decoration: const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            ),
+            onChanged: onChanged,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMedicamentsSection() {
+    final meds = _form.medicaments ?? [];
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -190,146 +282,184 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(width: 4, height: 20, decoration: BoxDecoration(
-                color: AppTheme.brandPrimary,
-                borderRadius: BorderRadius.circular(2),
-              )),
-              const SizedBox(width: 10),
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-            ],
-          ),
-          const SizedBox(height: 16),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLabel(String label, {bool required = false}) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
-      child: Text(
-        required ? '$label *' : label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
-      ),
-    );
-  }
-
-  Widget _buildDataSection() {
-    return _buildSection(
-      title: 'Datos de la plantilla',
-      children: [
-        SizedBox(
-          width: 400,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel('Nombre', required: true),
-              TextFormField(
-                initialValue: _form.name,
-                onChanged: (v) => _form = _form.copyWith(name: v),
-                validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+              Row(
+                children: [
+                  const Icon(Icons.medication_outlined, color: AppTheme.brandAccent, size: 20),
+                  const SizedBox(width: 8),
+                  const Text(
+                    'Fármacos del Esquema',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${meds.length} agregados',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
+          const SizedBox(height: 16),
+          MedicamentSelector(onSelected: _addMedicament),
+          const SizedBox(height: 20),
 
-  Widget _medField(String label, String? value, ValueChanged<String> onChanged, {double width = 100}) {
-    return SizedBox(
-      width: width,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-          TextFormField(
-            initialValue: value,
-            onChanged: onChanged,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMedicamentsSection() {
-    return _buildSection(
-      title: 'Medicamentos',
-      children: [
-        MedicamentSelector(onSelected: _addMedicament),
-        const SizedBox(height: 16),
-        ...(_form.medicaments ?? []).asMap().entries.map((entry) {
-          final i = entry.key;
-          final med = entry.value;
-          return Container(
-            padding: const EdgeInsets.only(bottom: 16),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
-            ),
-            child: Row(
-              children: [
-                Expanded(
+          if (meds.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.search, size: 28, color: AppTheme.brandSecondary),
+                  SizedBox(height: 8),
+                  Text(
+                    'Usa el buscador superior para agregar principios activos a esta plantilla.',
+                    style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                  ),
+                ],
+              ),
+            )
+          else
+            Column(
+              children: List.generate(meds.length, (i) {
+                final med = meds[i];
+                return Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppTheme.brandBorder),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${med.activeIngredient} ${med.concentration}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          _medField('Marca', med.recommendedBrand, (v) {
-                            final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                            meds[i] = meds[i].copyWith(recommendedBrand: v);
-                            setState(() => _form = _form.copyWith(medicaments: meds));
-                          }, width: 120),
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.15),
+                                child: Text(
+                                  '${i + 1}',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                '${med.activeIngredient} ${med.concentration}',
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                              ),
+                              if (med.type.isNotEmpty) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: Colors.grey.shade200,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    med.type,
+                                    style: const TextStyle(fontSize: 10, color: AppTheme.brandSecondary),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                            tooltip: 'Quitar fármaco',
+                            onPressed: () => _removeMedicament(i),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 10,
+                        children: [
+                          _medField('Marca Sugerida', med.recommendedBrand, (v) {
+                            final updated = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                            updated[i] = updated[i].copyWith(recommendedBrand: v);
+                            setState(() => _form = _form.copyWith(medicaments: updated));
+                          }, width: 160),
                           _medField('Cantidad', med.medicamentQuantity?.toString(), (v) {
-                            final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                            meds[i] = meds[i].copyWith(medicamentQuantity: int.tryParse(v));
-                            setState(() => _form = _form.copyWith(medicaments: meds));
-                          }),
+                            final updated = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                            updated[i] = updated[i].copyWith(medicamentQuantity: int.tryParse(v));
+                            setState(() => _form = _form.copyWith(medicaments: updated));
+                          }, width: 100),
                           _medField('Dosificación', med.dosage, (v) {
-                            final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                            meds[i] = meds[i].copyWith(dosage: v);
-                            setState(() => _form = _form.copyWith(medicaments: meds));
-                          }),
+                            final updated = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                            updated[i] = updated[i].copyWith(dosage: v);
+                            setState(() => _form = _form.copyWith(medicaments: updated));
+                          }, width: 140),
                           _medField('Frecuencia', med.frequency, (v) {
-                            final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                            meds[i] = meds[i].copyWith(frequency: v);
-                            setState(() => _form = _form.copyWith(medicaments: meds));
-                          }, width: 110),
+                            final updated = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                            updated[i] = updated[i].copyWith(frequency: v);
+                            setState(() => _form = _form.copyWith(medicaments: updated));
+                          }, width: 140),
                           _medField('Duración', med.duration, (v) {
-                            final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                            meds[i] = meds[i].copyWith(duration: v);
-                            setState(() => _form = _form.copyWith(medicaments: meds));
-                          }),
+                            final updated = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                            updated[i] = updated[i].copyWith(duration: v);
+                            setState(() => _form = _form.copyWith(medicaments: updated));
+                          }, width: 130),
                         ],
                       ),
                     ],
                   ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: AppTheme.brandError),
-                  onPressed: () => _removeMedicament(i),
-                ),
-              ],
+                );
+              }),
             ),
-          );
-        }),
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 42,
-          child: ElevatedButton(
-            onPressed: _loading ? null : _handleSubmit,
-            child: Text(_loading ? 'Guardando...' : 'Guardar plantilla'),
+
+          const SizedBox(height: 24),
+          const Divider(height: 1),
+          const SizedBox(height: 20),
+
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () => context.go('/templates'),
+                child: const Text('Cancelar'),
+              ),
+              const SizedBox(width: 12),
+              ElevatedButton.icon(
+                onPressed: _loading ? null : _handleSubmit,
+                icon: _loading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(Icons.save_outlined, size: 18),
+                label: Text(_loading ? 'Guardando...' : 'Guardar Plantilla'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.brandAccent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+              ),
+            ],
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

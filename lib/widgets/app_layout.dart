@@ -18,9 +18,12 @@ class _AppLayoutState extends State<AppLayout> {
 
   static const _navigation = [
     {'name': 'Dashboard', 'path': '/', 'icon': Icons.dashboard_outlined},
-    {'name': 'Perfil', 'path': '/profile', 'icon': Icons.person_outlined},
-    {'name': 'Consultorios', 'path': '/rooms', 'icon': Icons.local_hospital_outlined},
+    {'name': 'Citas', 'path': '/appointments', 'icon': Icons.calendar_month_outlined},
     {'name': 'Recetas', 'path': '/prescriptions', 'icon': Icons.description_outlined},
+    {'name': 'Estadísticas', 'path': '/statistics', 'icon': Icons.bar_chart_outlined},
+    {'name': 'Multimedia', 'path': '/media', 'icon': Icons.photo_library_outlined},
+    {'name': 'Exámenes', 'path': '/examinations', 'icon': Icons.biotech_outlined},
+    {'name': 'Consultorios', 'path': '/rooms', 'icon': Icons.local_hospital_outlined},
     {'name': 'Plantillas', 'path': '/templates', 'icon': Icons.folder_copy_outlined},
   ];
 
@@ -30,10 +33,17 @@ class _AppLayoutState extends State<AppLayout> {
     return current.startsWith(path);
   }
 
+  String _getInitials(String? firstName, String? lastName) {
+    final f = (firstName != null && firstName.isNotEmpty) ? firstName[0] : 'D';
+    final l = (lastName != null && lastName.isNotEmpty) ? lastName[0] : 'R';
+    return '$f$l'.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
-    final isWide = MediaQuery.of(context).size.width >= 640;
+    final width = MediaQuery.of(context).size.width;
+    final isDesktop = width >= 1180;
 
     return Scaffold(
       backgroundColor: AppTheme.brandBackground,
@@ -42,114 +52,238 @@ class _AppLayoutState extends State<AppLayout> {
         elevation: 0,
         shadowColor: const Color(0x0A000000),
         surfaceTintColor: Colors.transparent,
-        title: Text(
-          'Recetas',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppTheme.brandPrimary,
-            fontSize: 20,
+        title: InkWell(
+          onTap: () => context.go('/'),
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 22),
+                const SizedBox(width: 8),
+                Text(
+                  'Recetas',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandPrimary,
+                    fontSize: 20,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
-        titleSpacing: 24,
+        titleSpacing: 16,
         actions: [
-          if (isWide) ..._navigation.map((item) {
-            return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
-              child: TextButton.icon(
-                onPressed: () => context.go(item['path'] as String),
-                icon: Icon(
-                  item['icon'] as IconData,
-                  size: 18,
-                  color: _isActive(item['path'] as String)
-                      ? AppTheme.brandAccent
-                      : AppTheme.brandTextSecondary,
-                ),
-                label: Text(
-                  item['name'] as String,
-                  style: TextStyle(
-                    color: _isActive(item['path'] as String)
-                        ? AppTheme.brandAccent
-                        : AppTheme.brandTextSecondary,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                style: TextButton.styleFrom(
-                  backgroundColor: _isActive(item['path'] as String)
-                      ? AppTheme.brandAccent.withValues(alpha: 0.08)
-                      : Colors.transparent,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                ),
-              ),
-            );
-          }),
-          if (isWide && auth.user != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, right: 8),
-              child: Center(
-                child: Text(
-                  '${auth.user!.firstName} ${auth.user!.lastName}',
-                  style: const TextStyle(
-                    color: AppTheme.brandTextSecondary,
-                    fontSize: 14,
-                  ),
+          // Navegación horizontal en pantallas amplias
+          if (isDesktop)
+            Flexible(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: _navigation.map((item) {
+                    final active = _isActive(item['path'] as String);
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 2),
+                      child: TextButton.icon(
+                        onPressed: () => context.go(item['path'] as String),
+                        icon: Icon(
+                          item['icon'] as IconData,
+                          size: 17,
+                          color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                        ),
+                        label: Text(
+                          item['name'] as String,
+                          style: TextStyle(
+                            color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                            fontSize: 13,
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: active
+                              ? AppTheme.brandAccent.withValues(alpha: 0.08)
+                              : Colors.transparent,
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
                 ),
               ),
             ),
-          if (isWide)
+
+          const SizedBox(width: 8),
+
+          // Menú desplegable del Perfil del Médico (sin overflow)
+          if (auth.user != null)
             Padding(
-              padding: const EdgeInsets.only(right: 16),
-              child: TextButton(
-                onPressed: () async {
-                  await auth.logout();
-                  if (context.mounted) context.go('/login');
+              padding: const EdgeInsets.only(right: 8),
+              child: PopupMenuButton<String>(
+                offset: const Offset(0, 48),
+                tooltip: 'Cuenta del usuario',
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandAccent.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppTheme.brandAccent.withValues(alpha: 0.2)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(
+                        radius: 14,
+                        backgroundColor: AppTheme.brandAccent,
+                        child: Text(
+                          _getInitials(auth.user?.firstName, auth.user?.lastName),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      if (width >= 1320) ...[
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Text(
+                            '${auth.user!.firstName} ${auth.user!.lastName}',
+                            style: const TextStyle(
+                              color: AppTheme.brandText,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(width: 4),
+                      const Icon(Icons.arrow_drop_down, size: 18, color: AppTheme.brandTextSecondary),
+                    ],
+                  ),
+                ),
+                onSelected: (value) async {
+                  if (value == 'profile') {
+                    context.go('/profile');
+                  } else if (value == 'logout') {
+                    await auth.logout();
+                    if (context.mounted) context.go('/login');
+                  }
                 },
-                child: const Text(
-                  'Cerrar sesión',
-                  style: TextStyle(color: AppTheme.brandTextSecondary),
-                ),
+                itemBuilder: (ctx) => [
+                  PopupMenuItem<String>(
+                    enabled: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${auth.user!.firstName} ${auth.user!.lastName}',
+                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.brandText),
+                        ),
+                        Text(
+                          auth.user!.email,
+                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem<String>(
+                    value: 'profile',
+                    child: Row(
+                      children: [
+                        Icon(Icons.person_outline, size: 18, color: AppTheme.brandText),
+                        SizedBox(width: 8),
+                        Text('Mi Perfil'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem<String>(
+                    value: 'logout',
+                    child: Row(
+                      children: [
+                        Icon(Icons.logout, size: 18, color: AppTheme.brandError),
+                        SizedBox(width: 8),
+                        Text('Cerrar sesión', style: TextStyle(color: AppTheme.brandError)),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
-          if (!isWide)
+
+          // Botón de menú hamburguesa para pantallas medianas y móviles
+          if (!isDesktop)
             IconButton(
               icon: Icon(_mobileMenuOpen ? Icons.close : Icons.menu),
+              tooltip: 'Menú de navegación',
               onPressed: () => setState(() => _mobileMenuOpen = !_mobileMenuOpen),
             ),
         ],
       ),
       body: Column(
         children: [
-          if (!isWide && _mobileMenuOpen)
+          // Menú colapsable cuando la pantalla no es desktop amplio
+          if (!isDesktop && _mobileMenuOpen)
             Container(
               color: AppTheme.brandSurface,
-              child: Column(
-                children: _navigation.map((item) {
-                  return ListTile(
-                    leading: Icon(
-                      item['icon'] as IconData,
-                      color: _isActive(item['path'] as String)
-                          ? AppTheme.brandAccent
-                          : AppTheme.brandTextSecondary,
-                    ),
-                    title: Text(
-                      item['name'] as String,
-                      style: TextStyle(
-                        color: _isActive(item['path'] as String)
-                            ? AppTheme.brandAccent
-                            : AppTheme.brandText,
-                        fontWeight: FontWeight.w500,
+              constraints: const BoxConstraints(maxHeight: 420),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  ..._navigation.map((item) {
+                    final active = _isActive(item['path'] as String);
+                    return ListTile(
+                      dense: true,
+                      leading: Icon(
+                        item['icon'] as IconData,
+                        color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                        size: 20,
                       ),
-                    ),
-                    tileColor: _isActive(item['path'] as String)
-                        ? AppTheme.brandAccent.withValues(alpha: 0.08)
-                        : null,
+                      title: Text(
+                        item['name'] as String,
+                        style: TextStyle(
+                          color: active ? AppTheme.brandAccent : AppTheme.brandText,
+                          fontWeight: active ? FontWeight.bold : FontWeight.w500,
+                        ),
+                      ),
+                      tileColor: active ? AppTheme.brandAccent.withValues(alpha: 0.08) : null,
+                      onTap: () {
+                        context.go(item['path'] as String);
+                        setState(() => _mobileMenuOpen = false);
+                      },
+                    );
+                  }),
+                  const Divider(height: 1),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.person_outline, color: AppTheme.brandTextSecondary, size: 20),
+                    title: const Text('Mi Perfil'),
                     onTap: () {
-                      context.go(item['path'] as String);
+                      context.go('/profile');
                       setState(() => _mobileMenuOpen = false);
                     },
-                  );
-                }).toList(),
+                  ),
+                  ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.logout, color: AppTheme.brandError, size: 20),
+                    title: const Text('Cerrar sesión', style: TextStyle(color: AppTheme.brandError)),
+                    onTap: () async {
+                      setState(() => _mobileMenuOpen = false);
+                      await auth.logout();
+                      if (context.mounted) context.go('/login');
+                    },
+                  ),
+                ],
               ),
             ),
           Expanded(

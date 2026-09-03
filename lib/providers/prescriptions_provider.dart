@@ -105,4 +105,18 @@ class PrescriptionsProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<Prescription> nullPrescription(int id) async {
+    _loading = true;
+    notifyListeners();
+
+    try {
+      final result = await _prescriptionService.nullPrescription(id);
+      await fetchPrescriptions();
+      return result;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
 }

@@ -13,6 +13,10 @@ import 'screens/prescriptions/prescriptions_form_screen.dart';
 import 'screens/prescriptions/prescriptions_show_screen.dart';
 import 'screens/prescriptions/templates_index_screen.dart';
 import 'screens/prescriptions/templates_form_screen.dart';
+import 'screens/appointments/appointments_calendar_screen.dart';
+import 'screens/patients/patient_media_screen.dart';
+import 'screens/patients/patient_examinations_screen.dart';
+import 'screens/statistics/prescription_statistics_screen.dart';
 import 'widgets/app_layout.dart';
 
 class RecetasApp extends StatelessWidget {
@@ -72,6 +76,34 @@ class RecetasApp extends StatelessWidget {
               ),
             ),
             GoRoute(
+              path: '/appointments',
+              builder: (context, state) => const AppointmentsCalendarScreen(),
+            ),
+            GoRoute(
+              path: '/media',
+              builder: (context, state) => const PatientMediaScreen(),
+            ),
+            GoRoute(
+              path: '/patients/:id/media',
+              builder: (context, state) => PatientMediaScreen(
+                initialPatientId: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+            GoRoute(
+              path: '/examinations',
+              builder: (context, state) => const PatientExaminationsScreen(),
+            ),
+            GoRoute(
+              path: '/patients/:id/examinations',
+              builder: (context, state) => PatientExaminationsScreen(
+                initialPatientId: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+            GoRoute(
+              path: '/statistics',
+              builder: (context, state) => const PrescriptionStatisticsScreen(),
+            ),
+            GoRoute(
               path: '/prescriptions',
               builder: (context, state) => const PrescriptionsIndexScreen(),
             ),
@@ -79,6 +111,8 @@ class RecetasApp extends StatelessWidget {
               path: '/prescriptions/create',
               builder: (context, state) => PrescriptionsFormScreen(
                 templateId: int.tryParse(state.uri.queryParameters['template_id'] ?? ''),
+                patientId: int.tryParse(state.uri.queryParameters['patient_id'] ?? ''),
+                roomId: int.tryParse(state.uri.queryParameters['room_id'] ?? ''),
               ),
             ),
             GoRoute(

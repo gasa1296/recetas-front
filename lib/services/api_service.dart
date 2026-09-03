@@ -161,6 +161,57 @@ class ApiService {
     }
   }
 
+  Future<Uint8List> getBytes(String path) async {
+    final response = await getRaw(path);
+    if (response.statusCode >= 400) {
+      throw ApiException(
+        'Error al obtener archivo (${response.statusCode})',
+        statusCode: response.statusCode,
+      );
+    }
+    return response.bodyBytes;
+  }
+
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required List<int> fileBytes,
+    required String filename,
+    required String fileField,
+    Map<String, String>? fields,
+  }) async {
+    try {
+      final token = await loadToken();
+      final uri = _uri(path);
+      final request = http.MultipartRequest('POST', uri);
+      request.headers['Accept'] = 'application/json';
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          fileField,
+          fileBytes,
+          filename: filename,
+        ),
+      );
+
+      final streamed = await request.send().timeout(ApiConfig.timeout);
+      final response = await http.Response.fromStream(streamed);
+      return _handleResponse(response);
+    } catch (e, st) {
+      if (kDebugMode) {
+        debugPrint('ApiService POST_MULTIPART $path error: $e');
+        debugPrint('$st');
+      }
+      rethrow;
+    }
+  }
+
   Map<String, dynamic> _handleResponse(http.Response response) {
     if (response.statusCode == 401) {
       _token = null;
@@ -174,9 +225,13 @@ class ApiService {
     final body = json.decode(response.body) as Map<String, dynamic>;
 
     if (response.statusCode >= 400) {
+      final errors = body['errors'] is Map<String, dynamic>
+          ? body['errors'] as Map<String, dynamic>
+          : null;
       throw ApiException(
         body['message'] ?? 'Error desconocido',
         statusCode: response.statusCode,
+        errors: errors,
       );
     }
 
@@ -187,9 +242,25 @@ class ApiService {
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
+  final Map<String, dynamic>? errors;
 
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.errors});
 
   @override
-  String toString() => message;
+  String toString() {
+    if (errors != null && errors!.isNotEmpty) {
+      final messages = <String>[];
+      for (final entry in errors!.entries) {
+        if (entry.value is List) {
+          messages.addAll((entry.value as List).map((e) => e.toString()));
+        } else {
+          messages.add(entry.value.toString());
+        }
+      }
+      if (messages.isNotEmpty) {
+        return messages.join('\n');
+      }
+    }
+    return message;
+  }
 }

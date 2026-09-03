@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
+import '../../models/room.dart';
 import '../../providers/rooms_provider.dart';
 
 class RoomsIndexScreen extends StatefulWidget {
@@ -20,23 +21,42 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
     });
   }
 
-  Future<void> _deleteRoom(int id) async {
+  Future<void> _deleteRoom(Room room) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Confirmar eliminación'),
-        content: const Text('¿Estás seguro de que deseas eliminar este consultorio?'),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: AppTheme.brandError, size: 24),
+            SizedBox(width: 8),
+            Text('Eliminar Consultorio'),
+          ],
+        ),
+        content: Text('¿Estás seguro de que deseas eliminar permanentemente el consultorio "${room.name}"?'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.brandError,
+              foregroundColor: Colors.white,
+            ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Eliminar', style: TextStyle(color: AppTheme.brandError)),
+            child: const Text('Eliminar'),
           ),
         ],
       ),
     );
     if (confirmed == true && mounted) {
-      await context.read<RoomsProvider>().removeRoom(id);
+      await context.read<RoomsProvider>().removeRoom(room.id!);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Consultorio "${room.name}" eliminado correctamente.')),
+        );
+      }
     }
   }
 
@@ -48,89 +68,282 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              'Consultorios',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-            ),
-            ElevatedButton(
-              onPressed: () => context.go('/rooms/create'),
-              child: const Text('Crear consultorio'),
-            ),
-          ],
-        ),
+        // Header
+        _buildHeader(items.length),
         const SizedBox(height: 24),
+
         if (roomsProvider.loading)
-          const Center(child: Padding(
-            padding: EdgeInsets.all(48),
-            child: CircularProgressIndicator(),
-          ))
-        else if (items.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(48),
-              child: Text('No se encontraron consultorios.', style: TextStyle(color: AppTheme.brandTextSecondary)),
-            ),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 60),
+            child: Center(child: CircularProgressIndicator()),
           )
+        else if (items.isEmpty)
+          _buildEmptyState()
         else
           LayoutBuilder(
             builder: (context, constraints) {
-              final crossAxisCount = constraints.maxWidth > 700 ? 3 : constraints.maxWidth > 450 ? 2 : 1;
-              return GridView.count(
-                crossAxisCount: crossAxisCount,
+              final crossAxisCount = constraints.maxWidth > 950
+                  ? 3
+                  : constraints.maxWidth > 600
+                      ? 2
+                      : 1;
+
+              return GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                childAspectRatio: constraints.maxWidth > 700 ? 1.5 : 2.5,
-                children: items.map((room) {
-                  return Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brandSurface,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandBorder),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          room.name,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-                        ),
-                        Text(
-                          room.identification,
-                          style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                        ),
-                        if (room.zip.isNotEmpty)
-                          Text(room.zip, style: const TextStyle(fontSize: 13)),
-                        if (room.address.isNotEmpty)
-                          Text(room.address, style: const TextStyle(fontSize: 13)),
-                        if (room.phone.isNotEmpty)
-                          Text(room.phone.join(', '), style: const TextStyle(fontSize: 13)),
-                        const Spacer(),
-                        Row(
-                          children: [
-                            TextButton(
-                              onPressed: () => context.go('/rooms/${room.id}/edit'),
-                              child: const Text('Editar'),
-                            ),
-                            TextButton(
-                              onPressed: () => _deleteRoom(room.id!),
-                              child: const Text('Eliminar', style: TextStyle(color: AppTheme.brandError)),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: crossAxisCount,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                  mainAxisExtent: 260,
+                ),
+                itemCount: items.length,
+                itemBuilder: (context, index) => _buildRoomCard(items[index]),
               );
             },
           ),
       ],
+    );
+  }
+
+  Widget _buildHeader(int count) {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      'SEDES Y CONSULTORIOS',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandSecondary,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        '$count registrado(s)',
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Consultorios Médicos',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Espacios de atención clínica y consulta presencial para emisión de recetas y agenda.',
+                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 16),
+          ElevatedButton.icon(
+            onPressed: () => context.go('/rooms/create'),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Nuevo Consultorio'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.brandAccent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRoomCard(Room room) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+                child: const Icon(Icons.meeting_room_outlined, color: AppTheme.brandAccent, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      room.name,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Código: ${room.identification}',
+                      style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+
+          // Dirección
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.brandSecondary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        room.address.isNotEmpty ? room.address : 'Sin dirección especificada',
+                        style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+                if (room.zip.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.markunread_mailbox_outlined, size: 16, color: AppTheme.brandSecondary),
+                      const SizedBox(width: 6),
+                      Text(
+                        'C.P.: ${room.zip}',
+                        style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                      ),
+                    ],
+                  ),
+                ],
+                if (room.phone.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      const Icon(Icons.phone_outlined, size: 16, color: AppTheme.brandSecondary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          room.phone.join(' · '),
+                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => context.go('/rooms/${room.id}/edit'),
+                icon: const Icon(Icons.edit_outlined, size: 15),
+                label: const Text('Editar'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.brandPrimary,
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  textStyle: const TextStyle(fontSize: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton(
+                icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                tooltip: 'Eliminar consultorio',
+                onPressed: () => _deleteRoom(room),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(48),
+      decoration: BoxDecoration(
+        color: AppTheme.brandSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.brandBorder),
+      ),
+      child: Column(
+        children: [
+          CircleAvatar(
+            radius: 36,
+            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+            child: const Icon(Icons.meeting_room_outlined, size: 36, color: AppTheme.brandAccent),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'No hay consultorios registrados',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Agrega las salas o sedes médicas donde realizas consultas y emites récipes.',
+            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+          ),
+          const SizedBox(height: 20),
+          ElevatedButton.icon(
+            onPressed: () => context.go('/rooms/create'),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Crear Primer Consultorio'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.brandAccent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

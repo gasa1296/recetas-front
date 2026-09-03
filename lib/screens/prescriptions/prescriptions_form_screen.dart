@@ -15,12 +15,21 @@ import '../../providers/templates_provider.dart';
 import '../../widgets/patient_selector.dart';
 import '../../widgets/medicament_selector.dart';
 import '../../widgets/phone_list_field.dart';
+import '../patients/patient_examinations_screen.dart';
 
 class PrescriptionsFormScreen extends StatefulWidget {
   final int? id;
   final int? templateId;
+  final int? patientId;
+  final int? roomId;
 
-  const PrescriptionsFormScreen({super.key, this.id, this.templateId});
+  const PrescriptionsFormScreen({
+    super.key,
+    this.id,
+    this.templateId,
+    this.patientId,
+    this.roomId,
+  });
 
   @override
   State<PrescriptionsFormScreen> createState() => _PrescriptionsFormScreenState();
@@ -73,6 +82,13 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         }
       } else if (widget.templateId != null && mounted) {
         await _applyTemplateById(widget.templateId!);
+      } else if (widget.patientId != null && mounted) {
+        final patientService = PatientService();
+        final p = await patientService.get(widget.patientId!);
+        _patientForm = p;
+        _form = _form.copyWith(patientId: p.id, roomId: widget.roomId);
+      } else if (widget.roomId != null) {
+        _form = _form.copyWith(roomId: widget.roomId);
       }
       setState(() => _initialized = true);
     } finally {
@@ -200,42 +216,35 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_initialized) {
-      return const Center(child: CircularProgressIndicator());
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 60),
+        child: Center(child: CircularProgressIndicator()),
+      );
     }
 
-    return SingleChildScrollView(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 900),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildHeader(),
-                const SizedBox(height: 24),
-                if (_error.isNotEmpty) _buildError(),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    children: [
-                      _buildPatientSection(),
-                      const SizedBox(height: 20),
-                      _buildClinicalContextSection(),
-                      const SizedBox(height: 20),
-                      _buildVitalSignsSection(),
-                      const SizedBox(height: 20),
-                      _buildDiagnosisSection(),
-                      const SizedBox(height: 20),
-                      _buildMedicamentsSection(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildHeader(),
+        const SizedBox(height: 24),
+        if (_error.isNotEmpty) _buildError(),
+        Form(
+          key: _formKey,
+          child: Column(
+            children: [
+              _buildPatientSection(),
+              const SizedBox(height: 20),
+              _buildClinicalContextSection(),
+              const SizedBox(height: 20),
+              _buildVitalSignsSection(),
+              const SizedBox(height: 20),
+              _buildDiagnosisSection(),
+              const SizedBox(height: 20),
+              _buildMedicamentsSection(),
+            ],
           ),
         ),
-      ),
+      ],
     );
   }
 
@@ -271,15 +280,33 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               ],
             ),
           ),
-          OutlinedButton(
-            onPressed: () => context.go('/prescriptions'),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: const Color(0xFFF1F5F9),
-              foregroundColor: AppTheme.brandPrimary,
-              side: const BorderSide(color: AppTheme.brandBorder),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            ),
-            child: const Text('Volver a la lista'),
+          Row(
+            children: [
+              if (widget.id == null) ...[
+                OutlinedButton.icon(
+                  onPressed: _openTemplatePicker,
+                  icon: const Icon(Icons.bookmark_outline, size: 18),
+                  label: const Text('Cargar plantilla'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF0F9FF),
+                    foregroundColor: AppTheme.brandPrimary,
+                    side: const BorderSide(color: AppTheme.brandBorder),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              OutlinedButton(
+                onPressed: () => context.go('/prescriptions'),
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF1F5F9),
+                  foregroundColor: AppTheme.brandPrimary,
+                  side: const BorderSide(color: AppTheme.brandBorder),
+                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                ),
+                child: const Text('Volver a la lista'),
+              ),
+            ],
           ),
         ],
       ),
@@ -299,7 +326,45 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     );
   }
 
-  Widget _buildSection({required String title, required List<Widget> children}) {
+  Future<void> _viewPatientExaminations() async {
+    final patientId = _form.patientId;
+    if (patientId == null) return;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.85,
+        maxChildSize: 0.95,
+        minChildSize: 0.5,
+        builder: (_, scrollController) => Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            children: [
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 12),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey[300],
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              Expanded(
+                child: PatientExaminationsScreen(initialPatientId: patientId),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSection({required String title, Widget? action, required List<Widget> children}) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
@@ -319,6 +384,10 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               )),
               const SizedBox(width: 10),
               Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
+              if (action != null) ...[
+                const Spacer(),
+                action,
+              ],
             ],
           ),
           const SizedBox(height: 16),
@@ -341,6 +410,16 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   Widget _buildPatientSection() {
     return _buildSection(
       title: 'Paciente',
+      action: _form.patientId != null
+          ? TextButton.icon(
+              onPressed: _viewPatientExaminations,
+              icon: const Icon(Icons.biotech, size: 16),
+              label: const Text('Consultar Exámenes Previos'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.brandPrimary,
+              ),
+            )
+          : null,
       children: [
         PatientSelector(
           initialIdentification: _patientForm.identification,

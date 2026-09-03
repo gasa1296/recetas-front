@@ -41,8 +41,20 @@ class PrescriptionService {
     return Prescription.fromJson(response['data']);
   }
 
+  Future<Prescription> nullPrescription(dynamic id) async {
+    final response = await _api.post('/prescriptions/$id/null');
+    return Prescription.fromJson(response['data']);
+  }
+
   Future<Uint8List> getFile(dynamic id) async {
     final response = await _api.getRaw('/prescriptions/$id/file');
-    return response.bodyBytes;
+    if (response.statusCode >= 400) {
+      throw Exception('Error del servidor (${response.statusCode}): ${response.body}');
+    }
+    final bytes = response.bodyBytes;
+    if (bytes.length < 4 || bytes[0] != 0x25 || bytes[1] != 0x50 || bytes[2] != 0x44 || bytes[3] != 0x46) {
+      throw Exception('El documento recibido no es un PDF válido.');
+    }
+    return bytes;
   }
 }

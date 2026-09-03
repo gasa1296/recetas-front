@@ -18,6 +18,8 @@ class Prescription {
   final String? comments;
   final int? status;
   final String? prettyStatus;
+  final String? prescriptionHash;
+  final String? expiresAt;
   final int? patientId;
   final int? specialtyId;
   final int? roomId;
@@ -41,6 +43,8 @@ class Prescription {
     this.comments,
     this.status,
     this.prettyStatus,
+    this.prescriptionHash,
+    this.expiresAt,
     this.patientId,
     this.specialtyId,
     this.roomId,
@@ -52,8 +56,20 @@ class Prescription {
   });
 
   bool get isDraft => status == 0;
+  bool get isActive => status == 1;
+  bool get isPartiallyDispensed => status == 2;
+  bool get isFullyDispensed => status == 3;
+  bool get isExpired => status == 4;
+  bool get isNulled => status == 5;
 
   factory Prescription.fromJson(Map<String, dynamic> json) {
+    int? parsedStatus;
+    if (json['status'] != null) {
+      parsedStatus = json['status'] is int
+          ? json['status'] as int
+          : int.tryParse(json['status'].toString());
+    }
+
     return Prescription(
       id: json['id'],
       temp: json['temp']?.toString(),
@@ -66,8 +82,10 @@ class Prescription {
       diagnostic: json['diagnostic'],
       diet: json['diet'],
       comments: json['comments'],
-      status: json['status'],
+      status: parsedStatus,
       prettyStatus: json['pretty_status'],
+      prescriptionHash: json['prescription_hash'],
+      expiresAt: json['expires_at'],
       patientId: json['patient_id'],
       specialtyId: json['specialty_id'],
       roomId: json['room_id'],
@@ -118,6 +136,8 @@ class Prescription {
     String? comments,
     int? status,
     String? prettyStatus,
+    String? prescriptionHash,
+    String? expiresAt,
     int? patientId,
     int? specialtyId,
     int? roomId,
@@ -141,6 +161,8 @@ class Prescription {
       comments: comments ?? this.comments,
       status: status ?? this.status,
       prettyStatus: prettyStatus ?? this.prettyStatus,
+      prescriptionHash: prescriptionHash ?? this.prescriptionHash,
+      expiresAt: expiresAt ?? this.expiresAt,
       patientId: patientId ?? this.patientId,
       specialtyId: specialtyId ?? this.specialtyId,
       roomId: roomId ?? this.roomId,

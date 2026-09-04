@@ -437,14 +437,16 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
               const SizedBox(height: 18),
 
               // Action Buttons
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
                 children: [
                   TextButton(
                     onPressed: _submitting ? null : () => Navigator.pop(context),
                     child: const Text('Cancelar'),
                   ),
-                  const SizedBox(width: 8),
                   if (_modeIndex == 0 && hasSaved && !widget.isProfileSaveOnly)
                     ElevatedButton.icon(
                       onPressed: _submitting
@@ -463,7 +465,7 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.brandPrimary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     )
                   else
@@ -505,7 +507,7 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.brandPrimary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     ),
                 ],

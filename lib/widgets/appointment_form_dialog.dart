@@ -175,6 +175,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                         // Paciente
                         DropdownButtonFormField<int>(
                           initialValue: _patientId,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Paciente *',
                             prefixIcon: Icon(Icons.person_outline),
@@ -182,7 +183,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                           items: _patients.map((p) {
                             return DropdownMenuItem<int>(
                               value: p.id,
-                              child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
+                              child: Text('${p.firstName} ${p.lastName} (${p.identification})', overflow: TextOverflow.ellipsis),
                             );
                           }).toList(),
                           onChanged: (val) => setState(() => _patientId = val),
@@ -192,6 +193,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                         // Consultorio
                         DropdownButtonFormField<int?>(
                           initialValue: _roomId,
+                          isExpanded: true,
                           decoration: const InputDecoration(
                             labelText: 'Consultorio',
                             prefixIcon: Icon(Icons.local_hospital_outlined),
@@ -199,12 +201,12 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                           items: [
                             const DropdownMenuItem<int?>(
                               value: null,
-                              child: Text('Sin consultorio asignado'),
+                              child: Text('Sin consultorio asignado', overflow: TextOverflow.ellipsis),
                             ),
                             ..._rooms.map((r) {
                               return DropdownMenuItem<int?>(
                                 value: r.id,
-                                child: Text(r.name),
+                                child: Text(r.name, overflow: TextOverflow.ellipsis),
                               );
                             }),
                           ],
@@ -245,24 +247,32 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                         ),
                         const SizedBox(height: 14),
                         // Duración
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          alignment: WrapAlignment.spaceBetween,
+                          spacing: 12,
+                          runSpacing: 8,
                           children: [
-                            const Text('Duración estimada:', style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
-                            const SizedBox(width: 12),
-                            DropdownButton<int>(
-                              value: _durationMinutes,
-                              items: const [
-                                DropdownMenuItem(value: 15, child: Text('15 minutos')),
-                                DropdownMenuItem(value: 30, child: Text('30 minutos')),
-                                DropdownMenuItem(value: 45, child: Text('45 minutos')),
-                                DropdownMenuItem(value: 60, child: Text('1 hora')),
-                                DropdownMenuItem(value: 90, child: Text('1 hora 30 min')),
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Text('Duración estimada:', style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
+                                const SizedBox(width: 8),
+                                DropdownButton<int>(
+                                  value: _durationMinutes,
+                                  items: const [
+                                    DropdownMenuItem(value: 15, child: Text('15 minutos')),
+                                    DropdownMenuItem(value: 30, child: Text('30 minutos')),
+                                    DropdownMenuItem(value: 45, child: Text('45 minutos')),
+                                    DropdownMenuItem(value: 60, child: Text('1 hora')),
+                                    DropdownMenuItem(value: 90, child: Text('1 hora 30 min')),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) setState(() => _durationMinutes = v);
+                                  },
+                                ),
                               ],
-                              onChanged: (v) {
-                                if (v != null) setState(() => _durationMinutes = v);
-                              },
                             ),
-                            const Spacer(),
                             Text(
                               'Fin: ${DateFormat('HH:mm').format(endsAt)}',
                               style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.brandPrimaryLight),
@@ -300,14 +310,15 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                           onChanged: (val) => setState(() => _reminderEnabled = val),
                         ),
                         const SizedBox(height: 20),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 8,
                           children: [
                             TextButton(
                               onPressed: () => Navigator.pop(context),
                               child: const Text('Cancelar'),
                             ),
-                            const SizedBox(width: 8),
                             ElevatedButton.icon(
                               onPressed: () {
                                 if (_formKey.currentState?.validate() == true) {

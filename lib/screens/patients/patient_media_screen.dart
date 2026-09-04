@@ -219,107 +219,175 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   Widget _buildHeader(PatientMediaProvider provider) {
     final imagesCount = provider.items.where((m) => m.isImage).length;
 
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'EXPEDIENTE MULTIMEDIA',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandSecondary,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Fotografías, RX y Videos Clínicos',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  if (imagesCount >= 2)
-                    OutlinedButton.icon(
-                      onPressed: () => _openComparisonModal(provider.items),
-                      icon: const Icon(Icons.compare, size: 18),
-                      label: const Text('Antes y Después'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.brandPrimary,
-                        side: const BorderSide(color: AppTheme.brandPrimary),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              if (isMobile) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'EXPEDIENTE MULTIMEDIA',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandSecondary,
+                        letterSpacing: 1.5,
                       ),
                     ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
-                    onPressed: _selectedPatient != null ? _openUploadModal : null,
-                    icon: const Icon(Icons.cloud_upload, size: 18),
-                    label: const Text('Cargar Archivo'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Fotografías, RX y Videos Clínicos',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (imagesCount >= 2)
+                      OutlinedButton.icon(
+                        onPressed: () => _openComparisonModal(provider.items),
+                        icon: const Icon(Icons.compare, size: 18),
+                        label: const Text('Antes y Después'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.brandPrimary,
+                          side: const BorderSide(color: AppTheme.brandPrimary),
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        ),
+                      ),
+                    ElevatedButton.icon(
+                      onPressed: _selectedPatient != null ? _openUploadModal : null,
+                      icon: const Icon(Icons.cloud_upload, size: 18),
+                      label: const Text('Cargar Archivo'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'EXPEDIENTE MULTIMEDIA',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.brandSecondary,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Fotografías, RX y Videos Clínicos',
+                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        if (imagesCount >= 2)
+                          OutlinedButton.icon(
+                            onPressed: () => _openComparisonModal(provider.items),
+                            icon: const Icon(Icons.compare, size: 18),
+                            label: const Text('Antes y Después'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.brandPrimary,
+                              side: const BorderSide(color: AppTheme.brandPrimary),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                            ),
+                          ),
+                        const SizedBox(width: 8),
+                        ElevatedButton.icon(
+                          onPressed: _selectedPatient != null ? _openUploadModal : null,
+                          icon: const Icon(Icons.cloud_upload, size: 18),
+                          label: const Text('Cargar Archivo'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.brandPrimary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              // Patient selector and quick stats
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
+                      const SizedBox(width: 8),
+                      const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      const SizedBox(width: 8),
+                      if (_loadingPatients)
+                        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      else
+                        DropdownButton<int>(
+                          value: _selectedPatient?.id,
+                          items: _patients.map((p) {
+                            return DropdownMenuItem<int>(
+                              value: p.id,
+                              child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
+                            );
+                          }).toList(),
+                          onChanged: (id) {
+                            if (id != null) {
+                              final p = _patients.firstWhere((pat) => pat.id == id);
+                              setState(() {
+                                _selectedPatient = p;
+                                _thumbnailCache.clear();
+                              });
+                              provider.setPatient(p.id!);
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _buildStatBadge('RX', provider.totalRx, const Color(0xFF0284C7)),
+                      _buildStatBadge('Lesiones', provider.totalSkinLesions, const Color(0xFFD97706)),
+                      _buildStatBadge('Videos', provider.totalVideos, const Color(0xFF9333EA)),
+                    ],
                   ),
                 ],
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 12),
-          // Patient selector and quick stats
-          Row(
-            children: [
-              const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
-              const SizedBox(width: 10),
-              const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const SizedBox(width: 12),
-              if (_loadingPatients)
-                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              else
-                DropdownButton<int>(
-                  value: _selectedPatient?.id,
-                  items: _patients.map((p) {
-                    return DropdownMenuItem<int>(
-                      value: p.id,
-                      child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
-                    );
-                  }).toList(),
-                  onChanged: (id) {
-                    if (id != null) {
-                      final p = _patients.firstWhere((pat) => pat.id == id);
-                      setState(() {
-                        _selectedPatient = p;
-                        _thumbnailCache.clear();
-                      });
-                      provider.setPatient(p.id!);
-                    }
-                  },
-                ),
-              const Spacer(),
-              _buildStatBadge('RX', provider.totalRx, const Color(0xFF0284C7)),
-              const SizedBox(width: 8),
-              _buildStatBadge('Lesiones', provider.totalSkinLesions, const Color(0xFFD97706)),
-              const SizedBox(width: 8),
-              _buildStatBadge('Videos', provider.totalVideos, const Color(0xFF9333EA)),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -340,24 +408,25 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
 
   Widget _buildFilterChips(PatientMediaProvider provider) {
     final categories = [
-      {'label': 'Todos los archivos', 'value': null},
-      {'label': 'Rayos X (RX)', 'value': 'rx'},
-      {'label': 'Lesiones en Piel', 'value': 'skin_lesion'},
+      {'label': 'Todas las categorías', 'value': null},
+      {'label': 'Radiografías / Tomografías', 'value': 'rx'},
+      {'label': 'Lesiones Cutáneas', 'value': 'skin_lesion'},
       {'label': 'Fotos Clínicas', 'value': 'clinical_photo'},
-      {'label': 'Videos de Procedimiento', 'value': 'procedure_video'},
+      {'label': 'Videos Procedimientos', 'value': 'procedure_video'},
+      {'label': 'Otros', 'value': 'other'},
     ];
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
-        children: categories.map((c) {
-          final isSelected = provider.categoryFilter == c['value'];
+        children: categories.map((cat) {
+          final isSelected = provider.categoryFilter == cat['value'];
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: FilterChip(
-              label: Text(c['label'] as String),
+              label: Text(cat['label'] as String),
               selected: isSelected,
-              onSelected: (_) => provider.setCategoryFilter(c['value']),
+              onSelected: (_) => provider.setCategoryFilter(cat['value']),
               selectedColor: AppTheme.brandAccent.withValues(alpha: 0.15),
               checkmarkColor: AppTheme.brandAccent,
               labelStyle: TextStyle(
@@ -372,19 +441,28 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Widget _buildMediaGrid(PatientMediaProvider provider) {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 340,
-        mainAxisExtent: 310,
-        crossAxisSpacing: 16,
-        mainAxisSpacing: 16,
-      ),
-      itemCount: provider.items.length,
-      itemBuilder: (ctx, index) {
-        final media = provider.items[index];
-        return _buildMediaCard(media);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final crossAxisCount = constraints.maxWidth > 900
+            ? 3
+            : constraints.maxWidth > 550
+                ? 2
+                : 1;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: crossAxisCount,
+            mainAxisExtent: 310,
+            crossAxisSpacing: 16,
+            mainAxisSpacing: 16,
+          ),
+          itemCount: provider.items.length,
+          itemBuilder: (ctx, index) {
+            final media = provider.items[index];
+            return _buildMediaCard(media);
+          },
+        );
       },
     );
   }

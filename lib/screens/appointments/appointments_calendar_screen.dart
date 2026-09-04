@@ -233,95 +233,187 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   Widget _buildHeader(AppointmentsProvider provider, bool isToday) {
     final dateFormatted = _formatHeaderDate(provider.selectedDate);
 
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'AGENDA CLÍNICA',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Citas y Consultas',
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-                  ),
-                ],
-              ),
-              ElevatedButton.icon(
-                onPressed: _openCreateModal,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Programar Cita'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                ),
-              ),
-            ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 12),
-          // Date navigator row
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              IconButton.outlined(
-                onPressed: () => _changeDate(-1),
-                icon: const Icon(Icons.chevron_left),
-                tooltip: 'Día anterior',
-              ),
-              const SizedBox(width: 8),
-              if (!isToday)
-                TextButton(
-                  onPressed: () => provider.setSelectedDate(DateTime.now()),
-                  child: const Text('Hoy'),
-                ),
-              const SizedBox(width: 8),
-              IconButton.outlined(
-                onPressed: () => _changeDate(1),
-                icon: const Icon(Icons.chevron_right),
-                tooltip: 'Día siguiente',
-              ),
-              const SizedBox(width: 16),
-              InkWell(
-                onTap: _pickDate,
-                borderRadius: BorderRadius.circular(8),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_month, color: AppTheme.brandAccent, size: 20),
-                      const SizedBox(width: 8),
-                      Text(
-                        dateFormatted.toUpperCase(),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+              if (isMobile) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AGENDA CLÍNICA',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Citas y Consultas',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                        ],
                       ),
-                      const Icon(Icons.arrow_drop_down, color: AppTheme.brandSecondary),
-                    ],
-                  ),
+                    ),
+                    IconButton(
+                      onPressed: _openCreateModal,
+                      icon: const Icon(Icons.add_circle, color: AppTheme.brandPrimary, size: 32),
+                      tooltip: 'Programar Cita',
+                    ),
+                  ],
                 ),
-              ),
-              const Spacer(),
-              Text(
-                '${provider.items.length} cita(s) agendada(s)',
-                style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
-              ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AGENDA CLÍNICA',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Citas y Consultas',
+                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                        ),
+                      ],
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: _openCreateModal,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Programar Cita'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              // Date navigator row
+              if (isMobile) ...[
+                Row(
+                  children: [
+                    IconButton.outlined(
+                      onPressed: () => _changeDate(-1),
+                      icon: const Icon(Icons.chevron_left, size: 18),
+                      tooltip: 'Día anterior',
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const SizedBox(width: 4),
+                    if (!isToday)
+                      TextButton(
+                        onPressed: () => provider.setSelectedDate(DateTime.now()),
+                        child: const Text('Hoy', style: TextStyle(fontSize: 12)),
+                      ),
+                    const SizedBox(width: 4),
+                    IconButton.outlined(
+                      onPressed: () => _changeDate(1),
+                      icon: const Icon(Icons.chevron_right, size: 18),
+                      tooltip: 'Día siguiente',
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InkWell(
+                        onTap: _pickDate,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.calendar_month, color: AppTheme.brandAccent, size: 18),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  dateFormatted.toUpperCase(),
+                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.brandText),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 1,
+                                ),
+                              ),
+                              const Icon(Icons.arrow_drop_down, color: AppTheme.brandSecondary, size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '${provider.items.length} cita(s) agendada(s)',
+                  style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                ),
+              ] else ...[
+                Row(
+                  children: [
+                    IconButton.outlined(
+                      onPressed: () => _changeDate(-1),
+                      icon: const Icon(Icons.chevron_left),
+                      tooltip: 'Día anterior',
+                    ),
+                    const SizedBox(width: 8),
+                    if (!isToday)
+                      TextButton(
+                        onPressed: () => provider.setSelectedDate(DateTime.now()),
+                        child: const Text('Hoy'),
+                      ),
+                    const SizedBox(width: 8),
+                    IconButton.outlined(
+                      onPressed: () => _changeDate(1),
+                      icon: const Icon(Icons.chevron_right),
+                      tooltip: 'Día siguiente',
+                    ),
+                    const SizedBox(width: 16),
+                    InkWell(
+                      onTap: _pickDate,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.calendar_month, color: AppTheme.brandAccent, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              dateFormatted.toUpperCase(),
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+                            ),
+                            const Icon(Icons.arrow_drop_down, color: AppTheme.brandSecondary),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${provider.items.length} cita(s) agendada(s)',
+                      style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -413,22 +505,34 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 4,
                       children: [
-                        Text(
-                          patientName,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: AppTheme.brandText),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                patientName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandText),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (app.patient?.identification.isNotEmpty == true) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                '· ${app.patient!.identification}',
+                                style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                              ),
+                            ],
+                          ],
                         ),
-                        if (app.patient?.identification.isNotEmpty == true) ...[
-                          const SizedBox(width: 8),
-                          Text(
-                            '· ${app.patient!.identification}',
-                            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                          ),
-                        ],
-                        const Spacer(),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: _getStatusBgColor(app.status),
                             borderRadius: BorderRadius.circular(999),

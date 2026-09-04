@@ -354,73 +354,139 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Widget _buildHeader(int totalCount) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isMobile) ...[
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'RECETARIO CLÍNICO',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.brandSecondary,
-                        letterSpacing: 1.5,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'RECETARIO CLÍNICO',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.brandSecondary,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '$totalCount',
+                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Recetas Médicas',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandAccent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
+                    IconButton(
+                      onPressed: () => context.go('/prescriptions/create'),
+                      icon: const Icon(Icons.add_circle, color: AppTheme.brandAccent, size: 32),
+                      tooltip: 'Nueva Receta',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Historial de récipes prescritos y firmados electrónicamente.',
+                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'RECETARIO CLÍNICO',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppTheme.brandSecondary,
+                                  letterSpacing: 1.5,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  '$totalCount prescripción(es)',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Recetas Médicas',
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Historial de récipes prescritos, firmados electrónicamente con certificado X.509 y código QR.',
+                            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                          ),
+                        ],
                       ),
-                      child: Text(
-                        '$totalCount prescripción(es)',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                    ),
+                    const SizedBox(width: 16),
+                    ElevatedButton.icon(
+                      onPressed: () => context.go('/prescriptions/create'),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Nueva Receta'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Recetas Médicas',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Historial de récipes prescritos, firmados electrónicamente con certificado X.509 y código QR.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            onPressed: () => context.go('/prescriptions/create'),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Nueva Receta'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -717,45 +783,63 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Widget _buildPagination(PrescriptionsProvider provider) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Página ${provider.currentPage} de ${provider.lastPage} · ${provider.total} receta(s) en total',
-            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-          ),
-          Row(
-            children: [
-              OutlinedButton.icon(
-                onPressed: provider.hasPreviousPage ? () => provider.previousPage() : null,
-                icon: const Icon(Icons.chevron_left, size: 18),
-                label: const Text('Anterior'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+        final infoText = Text(
+          'Página ${provider.currentPage} de ${provider.lastPage} · ${provider.total} receta(s) en total',
+          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+        );
+
+        final buttons = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            OutlinedButton.icon(
+              onPressed: provider.hasPreviousPage ? () => provider.previousPage() : null,
+              icon: const Icon(Icons.chevron_left, size: 18),
+              label: const Text('Anterior'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.brandPrimary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-              const SizedBox(width: 10),
-              OutlinedButton.icon(
-                onPressed: provider.hasNextPage ? () => provider.nextPage() : null,
-                icon: const Icon(Icons.chevron_right, size: 18),
-                label: const Text('Siguiente'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                ),
+            ),
+            const SizedBox(width: 10),
+            OutlinedButton.icon(
+              onPressed: provider.hasNextPage ? () => provider.nextPage() : null,
+              icon: const Icon(Icons.chevron_right, size: 18),
+              label: const Text('Siguiente'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.brandPrimary,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
               ),
-            ],
+            ),
+          ],
+        );
+
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-        ],
-      ),
+          child: isMobile
+              ? Column(
+                  children: [
+                    infoText,
+                    const SizedBox(height: 10),
+                    buttons,
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    infoText,
+                    buttons,
+                  ],
+                ),
+        );
+      },
     );
   }
 

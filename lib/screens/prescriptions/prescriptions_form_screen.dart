@@ -38,6 +38,9 @@ class PrescriptionsFormScreen extends StatefulWidget {
 
 class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _firstNameController = TextEditingController();
+  final _lastNameController = TextEditingController();
+  final _emailController = TextEditingController();
   late Prescription _form;
   late Patient _patientForm;
   List<Room> _rooms = [];
@@ -61,6 +64,21 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _loadData();
   }
 
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  void _setPatientForm(Patient patient) {
+    _patientForm = patient;
+    _firstNameController.text = patient.firstName;
+    _lastNameController.text = patient.lastName;
+    _emailController.text = patient.email;
+  }
+
   Future<void> _loadData() async {
     setState(() => _loading = true);
     try {
@@ -79,14 +97,14 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         final prescription = await context.read<PrescriptionsProvider>().loadPrescription(widget.id!);
         _form = prescription;
         if (prescription.patient != null) {
-          _patientForm = prescription.patient!;
+          _setPatientForm(prescription.patient!);
         }
       } else if (widget.templateId != null && mounted) {
         await _applyTemplateById(widget.templateId!);
       } else if (widget.patientId != null && mounted) {
         final patientService = PatientService();
         final p = await patientService.get(widget.patientId!);
-        _patientForm = p;
+        _setPatientForm(p);
         _form = _form.copyWith(patientId: p.id, roomId: widget.roomId);
       } else if (widget.roomId != null) {
         _form = _form.copyWith(roomId: widget.roomId);
@@ -184,6 +202,10 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
 
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_patientForm.birthDateAsDateTime == null) {
+      setState(() => _error = 'La fecha de nacimiento es obligatoria.');
+      return;
+    }
 
     setState(() {
       _loading = true;
@@ -250,67 +272,84 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'INTERFAZ CLÍNICA',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  widget.id != null ? 'Editar receta' : 'Crear receta',
-                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Secciones claras de alto contraste para personal médico y mapeo de datos interoperables.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                ),
-              ],
-            ),
-          ),
-          Row(
-            children: [
-              if (widget.id == null) ...[
-                OutlinedButton.icon(
-                  onPressed: _openTemplatePicker,
-                  icon: const Icon(Icons.bookmark_outline, size: 18),
-                  label: const Text('Cargar plantilla'),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF0F9FF),
-                    foregroundColor: AppTheme.brandPrimary,
-                    side: const BorderSide(color: AppTheme.brandBorder),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              OutlinedButton(
-                onPressed: () => context.go('/prescriptions'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+        final buttons = Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (widget.id == null)
+              OutlinedButton.icon(
+                onPressed: _openTemplatePicker,
+                icon: const Icon(Icons.bookmark_outline, size: 18),
+                label: const Text('Cargar plantilla'),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF1F5F9),
+                  backgroundColor: const Color(0xFFF0F9FF),
                   foregroundColor: AppTheme.brandPrimary,
                   side: const BorderSide(color: AppTheme.brandBorder),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
-                child: const Text('Volver a la lista'),
               ),
-            ],
+            OutlinedButton(
+              onPressed: () => context.go('/prescriptions'),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: const Color(0xFFF1F5F9),
+                foregroundColor: AppTheme.brandPrimary,
+                side: const BorderSide(color: AppTheme.brandBorder),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+              ),
+              child: const Text('Volver a la lista'),
+            ),
+          ],
+        );
+
+        final titleColumn = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'INTERFAZ CLÍNICA',
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.id != null ? 'Editar receta' : 'Crear receta',
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Secciones claras de alto contraste para personal médico y mapeo de datos interoperables.',
+              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            ),
+          ],
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-        ],
-      ),
+          child: isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleColumn,
+                    const SizedBox(height: 16),
+                    buttons,
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: titleColumn),
+                    const SizedBox(width: 16),
+                    buttons,
+                  ],
+                ),
+        );
+      },
     );
   }
 
@@ -360,35 +399,56 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Widget _buildSection({required String title, Widget? action, required List<Widget> children}) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+
+        return Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(width: 4, height: 20, decoration: BoxDecoration(
-                color: AppTheme.brandPrimary,
-                borderRadius: BorderRadius.circular(2),
-              )),
-              const SizedBox(width: 10),
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-              if (action != null) ...[
-                const Spacer(),
+              if (action != null && isMobile) ...[
+                Row(
+                  children: [
+                    Container(width: 4, height: 20, decoration: BoxDecoration(
+                      color: AppTheme.brandPrimary,
+                      borderRadius: BorderRadius.circular(2),
+                    )),
+                    const SizedBox(width: 10),
+                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 action,
+              ] else ...[
+                Row(
+                  children: [
+                    Container(width: 4, height: 20, decoration: BoxDecoration(
+                      color: AppTheme.brandPrimary,
+                      borderRadius: BorderRadius.circular(2),
+                    )),
+                    const SizedBox(width: 10),
+                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
+                    if (action != null) ...[
+                      const Spacer(),
+                      action,
+                    ],
+                  ],
+                ),
               ],
+              const SizedBox(height: 16),
+              ...children,
             ],
           ),
-          const SizedBox(height: 16),
-          ...children,
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -403,180 +463,232 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Widget _buildPatientSection() {
-    return _buildSection(
-      title: 'Paciente',
-      action: _form.patientId != null
-          ? TextButton.icon(
-              onPressed: _viewPatientExaminations,
-              icon: const Icon(Icons.biotech, size: 16),
-              label: const Text('Consultar Exámenes Previos'),
-              style: TextButton.styleFrom(
-                foregroundColor: AppTheme.brandPrimary,
-              ),
-            )
-          : null,
-      children: [
-        PatientSelector(
-          initialIdentification: _patientForm.identification,
-          onSelected: (p) {
-            setState(() {
-              _patientForm = p;
-              _form = _form.copyWith(patientId: p.id);
-            });
-          },
-          onIdentificationChanged: (v) {
-            if (_form.patientId != null) {
-              setState(() {
-                _patientForm = Patient(
-                  identification: v, firstName: '', lastName: '',
-                  email: '', phone: [], gender: '', birthDate: null,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 550;
+
+        final nameField = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildLabel('Nombre', required: true),
+            TextFormField(
+              controller: _firstNameController,
+              onChanged: (v) => _patientForm = _patientForm.copyWith(firstName: v),
+              validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+            ),
+          ],
+        );
+
+        final lastNameField = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildLabel('Apellido', required: true),
+            TextFormField(
+              controller: _lastNameController,
+              onChanged: (v) => _patientForm = _patientForm.copyWith(lastName: v),
+              validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+            ),
+          ],
+        );
+
+        final emailField = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildLabel('Correo electrónico'),
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              onChanged: (v) => _patientForm = _patientForm.copyWith(email: v),
+            ),
+          ],
+        );
+
+        final genderField = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildLabel('Género', required: true),
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: _patientForm.gender.isNotEmpty ? _patientForm.gender : null,
+              items: _genders.entries.map((e) {
+                return DropdownMenuItem(
+                  value: e.key,
+                  child: Text(e.value, overflow: TextOverflow.ellipsis),
                 );
-                _form = _form.copyWith(patientId: null);
-              });
-            } else {
-              setState(() => _patientForm = _patientForm.copyWith(identification: v));
-            }
-          },
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Nombre', required: true),
-                  TextFormField(
-                    initialValue: _patientForm.firstName,
-                    onChanged: (v) => _patientForm = _patientForm.copyWith(firstName: v),
-                    validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Apellido', required: true),
-                  TextFormField(
-                    initialValue: _patientForm.lastName,
-                    onChanged: (v) => _patientForm = _patientForm.copyWith(lastName: v),
-                    validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                  ),
-                ],
-              ),
+              }).toList(),
+              onChanged: (v) => _patientForm = _patientForm.copyWith(gender: v ?? ''),
+              validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
+              decoration: const InputDecoration(hintText: 'Seleccionar género'),
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-        Row(
+        );
+
+        final birthDateField = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Correo electrónico'),
-                  TextFormField(
-                    initialValue: _patientForm.email,
-                    keyboardType: TextInputType.emailAddress,
-                    onChanged: (v) => _patientForm = _patientForm.copyWith(email: v),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Género', required: true),
-              DropdownButtonFormField<String>(
-                initialValue: _patientForm.gender.isNotEmpty ? _patientForm.gender : null,
-                items: _genders.entries.map((e) {
-                  return DropdownMenuItem(value: e.key, child: Text(e.value));
-                }).toList(),
-                onChanged: (v) => _patientForm = _patientForm.copyWith(gender: v ?? ''),
-                validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                decoration: const InputDecoration(hintText: 'Seleccionar género'),
-              ),
-                ],
-              ),
+            InputDatePickerFormField(
+              initialDate: _patientForm.birthDateAsDateTime,
+              firstDate: DateTime(1900),
+              lastDate: DateTime.now(),
+              onDateSubmitted: (v) => setState(() => _patientForm = _patientForm.copyWith(birthDate: _formatBirthDate(v))),
+              onDateSaved: (v) => setState(() => _patientForm = _patientForm.copyWith(birthDate: _formatBirthDate(v))),
+              fieldLabelText: 'Fecha de nacimiento *',
             ),
           ],
-        ),
-        const SizedBox(height: 16),
-        Row(
+        );
+
+        final phoneField = PhoneListField(
+          label: 'Teléfonos',
+          phones: _patientForm.phone,
+          onChanged: (v) => setState(() => _patientForm = _patientForm.copyWith(phone: v)),
+        );
+
+        return _buildSection(
+          title: 'Paciente',
+          action: _form.patientId != null
+              ? TextButton.icon(
+                  onPressed: _viewPatientExaminations,
+                  icon: const Icon(Icons.biotech, size: 16),
+                  label: const Text('Consultar Exámenes Previos'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.brandPrimary,
+                  ),
+                )
+              : null,
           children: [
-            Expanded(
-              child: Column(
+            PatientSelector(
+              initialIdentification: _patientForm.identification,
+              onSelected: (p) {
+                setState(() {
+                  _setPatientForm(p);
+                  _form = _form.copyWith(patientId: p.id);
+                });
+              },
+              onIdentificationChanged: (v) {
+                if (_form.patientId != null) {
+                  setState(() {
+                    _setPatientForm(Patient(
+                      identification: v, firstName: '', lastName: '',
+                      email: '', phone: [], gender: '', birthDate: null,
+                    ));
+                    _form = _form.copyWith(patientId: null);
+                  });
+                } else {
+                  setState(() => _patientForm = _patientForm.copyWith(identification: v));
+                }
+              },
+            ),
+            const SizedBox(height: 16),
+            if (isMobile) ...[
+              nameField,
+              const SizedBox(height: 16),
+              lastNameField,
+              const SizedBox(height: 16),
+              emailField,
+              const SizedBox(height: 16),
+              genderField,
+              const SizedBox(height: 16),
+              birthDateField,
+              const SizedBox(height: 16),
+              phoneField,
+            ] else ...[
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLabel('Fecha de nacimiento'),
-                  TextFormField(
-                    initialValue: _patientForm.birthDate,
-                    onChanged: (v) => _patientForm = _patientForm.copyWith(birthDate: v),
-                  ),
+                  Expanded(child: nameField),
+                  const SizedBox(width: 12),
+                  Expanded(child: lastNameField),
                 ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: PhoneListField(
-                label: 'Teléfonos',
-                phones: _patientForm.phone,
-                onChanged: (v) => setState(() => _patientForm = _patientForm.copyWith(phone: v)),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: emailField),
+                  const SizedBox(width: 12),
+                  Expanded(child: genderField),
+                ],
               ),
-            ),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: birthDateField),
+                  const SizedBox(width: 12),
+                  Expanded(child: phoneField),
+                ],
+              ),
+            ],
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 
+  String _formatBirthDate(DateTime date) {
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '${date.year}-$month-$day';
+  }
+
   Widget _buildClinicalContextSection() {
-    return _buildSection(
-      title: 'Contexto clínico',
-      children: [
-        SizedBox(
-          width: 300,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildLabel('Consultorio'),
-              DropdownButtonFormField<int>(
-                initialValue: _form.roomId,
-                items: _rooms.map((r) {
-                  return DropdownMenuItem(value: r.id, child: Text(r.name));
-                }).toList(),
-                onChanged: (v) => setState(() => _form = _form.copyWith(roomId: v)),
-                decoration: const InputDecoration(hintText: 'Seleccionar consultorio'),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return _buildSection(
+          title: 'Contexto clínico',
+          children: [
+            SizedBox(
+              width: constraints.maxWidth < 320 ? double.infinity : 300,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildLabel('Consultorio'),
+                  DropdownButtonFormField<int>(
+                    isExpanded: true,
+                    initialValue: _form.roomId,
+                    items: _rooms.map((r) {
+                      return DropdownMenuItem(
+                        value: r.id,
+                        child: Text(r.name, overflow: TextOverflow.ellipsis),
+                      );
+                    }).toList(),
+                    onChanged: (v) => setState(() => _form = _form.copyWith(roomId: v)),
+                    decoration: const InputDecoration(hintText: 'Seleccionar consultorio'),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
-      ],
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildVitalSignsSection() {
-    return _buildSection(
-      title: 'Signos vitales',
-      children: [
-        Wrap(
-          spacing: 16,
-          runSpacing: 16,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final fieldWidth = constraints.maxWidth < 400
+            ? (constraints.maxWidth - 20).clamp(140.0, 180.0)
+            : 180.0;
+
+        return _buildSection(
+          title: 'Signos vitales',
           children: [
-            _vitalField('Temperatura', _form.temp, (v) => _form = _form.copyWith(temp: v), width: 180),
-            _vitalField('Peso', _form.weight, (v) => _form = _form.copyWith(weight: v), width: 180),
-            _vitalField('Altura', _form.height, (v) => _form = _form.copyWith(height: v), width: 180),
-            _vitalField('Presión', _form.pressure, (v) => _form = _form.copyWith(pressure: v), width: 180),
-            _vitalField('Saturación', _form.saturation, (v) => _form = _form.copyWith(saturation: v), width: 180),
-            _vitalField('PPM', _form.ppm, (v) => _form = _form.copyWith(ppm: v), width: 180),
+            Wrap(
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                _vitalField('Temperatura', _form.temp, (v) => _form = _form.copyWith(temp: v), width: fieldWidth),
+                _vitalField('Peso', _form.weight, (v) => _form = _form.copyWith(weight: v), width: fieldWidth),
+                _vitalField('Altura', _form.height, (v) => _form = _form.copyWith(height: v), width: fieldWidth),
+                _vitalField('Presión', _form.pressure, (v) => _form = _form.copyWith(pressure: v), width: fieldWidth),
+                _vitalField('Saturación', _form.saturation, (v) => _form = _form.copyWith(saturation: v), width: fieldWidth),
+                _vitalField('PPM', _form.ppm, (v) => _form = _form.copyWith(ppm: v), width: fieldWidth),
+              ],
+            ),
           ],
-        ),
-      ],
+        );
+      },
     );
   }
 

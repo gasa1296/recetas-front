@@ -84,65 +84,81 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildHeader(StatisticsProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ANÁLISIS CLÍNICO',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSecondary,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Estadísticas de Prescripción',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Monitoreo del comportamiento de prescripción médica, principios activos y marcas sugeridas.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                ),
-              ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+        final titleSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'ANÁLISIS CLÍNICO',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.brandSecondary,
+                letterSpacing: 1.5,
+              ),
             ),
-          ),
-          const SizedBox(width: 16),
-          OutlinedButton.icon(
-            onPressed: provider.isLoading ? null : () => provider.fetchStatistics(),
-            icon: provider.isLoading
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh, size: 18),
-            label: const Text('Actualizar'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.brandPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            const SizedBox(height: 6),
+            const Text(
+              'Estadísticas de Prescripción',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.brandPrimary,
+              ),
             ),
+            const SizedBox(height: 4),
+            const Text(
+              'Monitoreo del comportamiento de prescripción médica, principios activos y marcas sugeridas.',
+              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            ),
+          ],
+        );
+
+        final actionBtn = OutlinedButton.icon(
+          onPressed: provider.isLoading ? null : () => provider.fetchStatistics(),
+          icon: provider.isLoading
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh, size: 18),
+          label: const Text('Actualizar'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppTheme.brandPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
-        ],
-      ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    titleSection,
+                    const SizedBox(height: 16),
+                    actionBtn,
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: titleSection),
+                    const SizedBox(width: 16),
+                    actionBtn,
+                  ],
+                ),
+        );
+      },
     );
   }
 
@@ -204,7 +220,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 750;
-        final cardCount = isWide ? 4 : 2;
+        final cardCount = isWide ? 4 : (constraints.maxWidth > 340 ? 2 : 1);
 
         return GridView.count(
           crossAxisCount: cardCount,
@@ -212,7 +228,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
-          childAspectRatio: isWide ? 1.6 : 1.35,
+          childAspectRatio: isWide ? 1.6 : 1.2,
           children: [
             _buildKpiCard(
               title: 'Recetas Médicas',
@@ -269,10 +285,15 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.brandTextSecondary),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.brandTextSecondary),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
+              const SizedBox(width: 6),
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(

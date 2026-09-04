@@ -288,7 +288,10 @@ class _AppLayoutState extends State<AppLayout> {
             ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+              padding: EdgeInsets.symmetric(
+                horizontal: isDesktop ? 24 : 12,
+                vertical: isDesktop ? 24 : 14,
+              ),
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 1200),

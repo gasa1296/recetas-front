@@ -471,78 +471,158 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   }
 
   Widget _buildHeader() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'INFORMACIÓN DE LA RECETA',
-                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Detalles de la receta',
-                  style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-                ),
-              ],
-            ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 700;
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (_prescription != null) ...[
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: _getStatusBgColor(_prescription!),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    _getStatusLabel(_prescription!),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: _getStatusTextColor(_prescription!),
+              if (isMobile) ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'INFORMACIÓN DE LA RECETA',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Detalles de la receta',
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    if (_prescription != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: _getStatusBgColor(_prescription!),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          _getStatusLabel(_prescription!),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: _getStatusTextColor(_prescription!),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _saveAsTemplate,
-                  icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: const Color(0xFFF0F9FF),
-                    foregroundColor: AppTheme.brandPrimary,
-                    side: const BorderSide(color: AppTheme.brandBorder),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                  label: const Text('Guardar como plantilla'),
+                const SizedBox(height: 14),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    if (_prescription != null)
+                      OutlinedButton.icon(
+                        onPressed: _saveAsTemplate,
+                        icon: const Icon(Icons.bookmark_add_outlined, size: 16),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF0F9FF),
+                          foregroundColor: AppTheme.brandPrimary,
+                          side: const BorderSide(color: AppTheme.brandBorder),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        label: const Text('Guardar como plantilla', style: TextStyle(fontSize: 12)),
+                      ),
+                    OutlinedButton(
+                      onPressed: () => context.go('/prescriptions'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFFF1F5F9),
+                        foregroundColor: const Color(0xFF374151),
+                        side: const BorderSide(color: AppTheme.brandBorder),
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      ),
+                      child: const Text('Volver a la lista', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'INFORMACIÓN DE LA RECETA',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Detalles de la receta',
+                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        if (_prescription != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: _getStatusBgColor(_prescription!),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              _getStatusLabel(_prescription!),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: _getStatusTextColor(_prescription!),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: _saveAsTemplate,
+                            icon: const Icon(Icons.bookmark_add_outlined, size: 18),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: const Color(0xFFF0F9FF),
+                              foregroundColor: AppTheme.brandPrimary,
+                              side: const BorderSide(color: AppTheme.brandBorder),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                            ),
+                            label: const Text('Guardar como plantilla'),
+                          ),
+                        ],
+                        const SizedBox(width: 12),
+                        OutlinedButton(
+                          onPressed: () => context.go('/prescriptions'),
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: const Color(0xFFF1F5F9),
+                            foregroundColor: const Color(0xFF374151),
+                            side: const BorderSide(color: AppTheme.brandBorder),
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          ),
+                          child: const Text('Volver a la lista'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(width: 12),
-              OutlinedButton(
-                onPressed: () => context.go('/prescriptions'),
-                style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  foregroundColor: const Color(0xFF374151),
-                  side: const BorderSide(color: AppTheme.brandBorder),
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                ),
-                child: const Text('Volver a la lista'),
-              ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -614,13 +694,26 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
       children: [
         _buildStatusActionBanner(p),
         const SizedBox(height: 12),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: _buildPatientCard(p)),
-            const SizedBox(width: 8),
-            Expanded(child: _buildPrescriberCard(p)),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxWidth < 650) {
+              return Column(
+                children: [
+                  _buildPatientCard(p),
+                  const SizedBox(height: 12),
+                  _buildPrescriberCard(p),
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _buildPatientCard(p)),
+                const SizedBox(width: 8),
+                Expanded(child: _buildPrescriberCard(p)),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 8),
         _buildVitalSignsSection(p),

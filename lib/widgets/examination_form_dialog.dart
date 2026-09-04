@@ -172,81 +172,104 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                     validator: (val) => val == null || val.trim().isEmpty ? 'Ingrese el nombre del examen' : null,
                   ),
                   const SizedBox(height: 14),
-                  // Tipo de estudio y Estado
-                  Row(
-                    children: [
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _type,
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 460;
+                      final typeField = DropdownButtonFormField<String>(
+                        initialValue: _type,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Tipo de Examen *',
+                          prefixIcon: Icon(Icons.category_outlined),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'laboratory', child: Text('Laboratorio Clínico', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'imaging', child: Text('Imagenología / Eco', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'pathology', child: Text('Anatomía Patológica', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'cardiology', child: Text('Cardiología', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'other', child: Text('Otro Estudio', overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setState(() => _type = val);
+                        },
+                      );
+
+                      final statusField = DropdownButtonFormField<String>(
+                        initialValue: _status,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Estado *',
+                          prefixIcon: Icon(Icons.flag_outlined),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 'completed', child: Text('Completado', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'pending', child: Text('Pendiente', overflow: TextOverflow.ellipsis)),
+                          DropdownMenuItem(value: 'reviewed', child: Text('Revisado', overflow: TextOverflow.ellipsis)),
+                        ],
+                        onChanged: (val) {
+                          if (val != null) setState(() => _status = val);
+                        },
+                      );
+
+                      final dateField = InkWell(
+                        onTap: _selectDate,
+                        child: InputDecorator(
                           decoration: const InputDecoration(
-                            labelText: 'Tipo de Examen *',
-                            prefixIcon: Icon(Icons.category_outlined),
+                            labelText: 'Fecha de Realización',
+                            prefixIcon: Icon(Icons.calendar_today_outlined),
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'laboratory', child: Text('Laboratorio Clínico')),
-                            DropdownMenuItem(value: 'imaging', child: Text('Imagenología / Eco')),
-                            DropdownMenuItem(value: 'pathology', child: Text('Anatomía Patológica')),
-                            DropdownMenuItem(value: 'cardiology', child: Text('Cardiología')),
-                            DropdownMenuItem(value: 'other', child: Text('Otro Estudio')),
+                          child: Text(
+                            _examinedAt != null
+                                ? DateFormat('dd/MM/yyyy').format(_examinedAt!)
+                                : 'Seleccionar fecha',
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ),
+                      );
+
+                      final labField = TextFormField(
+                        controller: _labController,
+                        decoration: const InputDecoration(
+                          labelText: 'Laboratorio o Centro',
+                          hintText: 'Ej: Laboratorio Pasteur',
+                          prefixIcon: Icon(Icons.business_outlined),
+                        ),
+                      );
+
+                      if (isCompact) {
+                        return Column(
+                          children: [
+                            typeField,
+                            const SizedBox(height: 14),
+                            statusField,
+                            const SizedBox(height: 14),
+                            dateField,
+                            const SizedBox(height: 14),
+                            labField,
                           ],
-                          onChanged: (val) {
-                            if (val != null) setState(() => _type = val);
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _status,
-                          decoration: const InputDecoration(
-                            labelText: 'Estado *',
-                            prefixIcon: Icon(Icons.flag_outlined),
+                        );
+                      }
+
+                      return Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: typeField),
+                              const SizedBox(width: 12),
+                              Expanded(child: statusField),
+                            ],
                           ),
-                          items: const [
-                            DropdownMenuItem(value: 'completed', child: Text('Completado')),
-                            DropdownMenuItem(value: 'pending', child: Text('Pendiente')),
-                            DropdownMenuItem(value: 'reviewed', child: Text('Revisado')),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) setState(() => _status = val);
-                          },
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  // Fecha de realización y Laboratorio emisor
-                  Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: _selectDate,
-                          child: InputDecorator(
-                            decoration: const InputDecoration(
-                              labelText: 'Fecha de Realización',
-                              prefixIcon: Icon(Icons.calendar_today_outlined),
-                            ),
-                            child: Text(
-                              _examinedAt != null
-                                  ? DateFormat('dd/MM/yyyy').format(_examinedAt!)
-                                  : 'Seleccionar fecha',
-                              style: const TextStyle(fontSize: 14),
-                            ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              Expanded(child: dateField),
+                              const SizedBox(width: 12),
+                              Expanded(child: labField),
+                            ],
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _labController,
-                          decoration: const InputDecoration(
-                            labelText: 'Laboratorio o Centro',
-                            hintText: 'Ej: Laboratorio Pasteur',
-                            prefixIcon: Icon(Icons.business_outlined),
-                          ),
-                        ),
-                      ),
-                    ],
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 14),
                   // Hallazgos y valores alterados
@@ -340,14 +363,15 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                     ),
                     const SizedBox(height: 20),
                   ],
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
                         child: const Text('Cancelar'),
                       ),
-                      const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
                           if (_formKey.currentState?.validate() == true) {

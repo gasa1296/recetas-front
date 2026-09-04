@@ -128,114 +128,204 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildHeroBanner(BuildContext context, String initials, String fullName, String specialty) {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-            child: Text(
-              initials,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandAccent,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 700;
+        final buttons = Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            ElevatedButton.icon(
+              onPressed: () => context.go('/prescriptions/create'),
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('Nueva Receta'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.brandAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
               ),
             ),
-          ),
-          const SizedBox(width: 20),
-          Expanded(
+            OutlinedButton.icon(
+              onPressed: () => context.go('/appointments'),
+              icon: const Icon(Icons.calendar_month, size: 18),
+              label: const Text('Ver Agenda'),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.brandPrimary,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+            ),
+          ],
+        );
+
+        if (isMobile) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppTheme.brandSurface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.brandBorder),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Expanded(
+                    CircleAvatar(
+                      radius: 28,
+                      backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
                       child: Text(
-                        'Bienvenido/a, Dr(a). $fullName',
+                        initials,
                         style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold,
-                          color: AppTheme.brandPrimary,
+                          color: AppTheme.brandAccent,
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandSuccess.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.security, size: 14, color: AppTheme.brandSuccess),
-                          SizedBox(width: 4),
                           Text(
-                            'Firma X.509 Activa',
-                            style: TextStyle(
-                              fontSize: 11,
+                            'Dr(a). $fullName',
+                            style: const TextStyle(
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.brandSuccess,
+                              color: AppTheme.brandPrimary,
                             ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            specialty,
+                            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  specialty,
-                  style: const TextStyle(fontSize: 14, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandSuccess.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.security, size: 14, color: AppTheme.brandSuccess),
+                      SizedBox(width: 4),
+                      Text(
+                        'Firma X.509 Activa',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandSuccess,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Panel médico integral para la gestión de récipes electrónicos, agenda y expedientes clínicos.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
-                ),
+                const SizedBox(height: 14),
+                buttons,
               ],
             ),
+          );
+        }
+
+        return Container(
+          padding: const EdgeInsets.all(28),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-          const SizedBox(width: 20),
-          Wrap(
-            spacing: 10,
+          child: Row(
             children: [
-              ElevatedButton.icon(
-                onPressed: () => context.go('/prescriptions/create'),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Nueva Receta'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandAccent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+              CircleAvatar(
+                radius: 36,
+                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+                child: Text(
+                  initials,
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandAccent,
+                  ),
                 ),
               ),
-              OutlinedButton.icon(
-                onPressed: () => context.go('/appointments'),
-                icon: const Icon(Icons.calendar_month, size: 18),
-                label: const Text('Ver Agenda'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              const SizedBox(width: 20),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Bienvenido/a, Dr(a). $fullName',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.brandPrimary,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppTheme.brandSuccess.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.security, size: 14, color: AppTheme.brandSuccess),
+                              SizedBox(width: 4),
+                              Text(
+                                'Firma X.509 Activa',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandSuccess,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      specialty,
+                      style: const TextStyle(fontSize: 14, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Panel médico integral para la gestión de récipes electrónicos, agenda y expedientes clínicos.',
+                      style: TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                    ),
+                  ],
                 ),
               ),
+              const SizedBox(width: 20),
+              buttons,
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

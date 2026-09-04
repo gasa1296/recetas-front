@@ -216,7 +216,8 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                   children: [
                     // Lab & Metadata Row
                     if (exam.laboratoryName != null && exam.laboratoryName!.isNotEmpty) ...[
-                      Row(
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Icon(Icons.business, size: 18, color: AppTheme.brandPrimaryLight),
                           const SizedBox(width: 8),
@@ -261,10 +262,14 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                     ),
                     const SizedBox(height: 24),
                     // Attached Files Section
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 8,
+                      runSpacing: 8,
                       children: [
                         Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             const Icon(Icons.attachment, size: 20, color: AppTheme.brandPrimary),
                             const SizedBox(width: 8),

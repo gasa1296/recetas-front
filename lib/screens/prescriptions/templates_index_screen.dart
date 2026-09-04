@@ -106,73 +106,91 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
   }
 
   Widget _buildHeader(int count) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+        final titleSection = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Row(
-                  children: [
-                    Text(
-                      'ESQUEMAS FARMACOLÓGICOS',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.brandSecondary,
-                        letterSpacing: 1.5,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandAccent.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '$count plantilla(s)',
-                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
                 const Text(
-                  'Plantillas de Prescripción',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                  'ESQUEMAS FARMACOLÓGICOS',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.brandSecondary,
+                    letterSpacing: 1.5,
+                  ),
                 ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Preconfigura combinaciones de medicamentos y dosificaciones frecuentes para prescribir con un solo clic.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$count plantilla(s)',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 16),
-          ElevatedButton.icon(
-            onPressed: () => context.go('/templates/create'),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Nueva Plantilla'),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+            const SizedBox(height: 6),
+            const Text(
+              'Plantillas de Prescripción',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
             ),
+            const SizedBox(height: 4),
+            const Text(
+              'Preconfigura combinaciones de medicamentos y dosificaciones frecuentes para prescribir con un solo clic.',
+              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            ),
+          ],
+        );
+
+        final actionBtn = ElevatedButton.icon(
+          onPressed: () => context.go('/templates/create'),
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Nueva Plantilla'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppTheme.brandAccent,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
           ),
-        ],
-      ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: isMobile
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    titleSection,
+                    const SizedBox(height: 16),
+                    actionBtn,
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: titleSection),
+                    const SizedBox(width: 16),
+                    actionBtn,
+                  ],
+                ),
+        );
+      },
     );
   }
 

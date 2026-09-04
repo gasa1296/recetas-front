@@ -205,16 +205,32 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                   // Categoría médica
                   DropdownButtonFormField<String>(
                     initialValue: _category,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: 'Categoría Clínica *',
                       prefixIcon: Icon(Icons.category_outlined),
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'rx', child: Text('Rayos X (RX) / Imagenología')),
-                      DropdownMenuItem(value: 'skin_lesion', child: Text('Lesión en Piel / Dermatología')),
-                      DropdownMenuItem(value: 'clinical_photo', child: Text('Fotografía Clínica')),
-                      DropdownMenuItem(value: 'procedure_video', child: Text('Video de Procedimiento / Marcha')),
-                      DropdownMenuItem(value: 'general', child: Text('General / Otro')),
+                      DropdownMenuItem(
+                        value: 'rx',
+                        child: Text('Rayos X (RX) / Imagenología', overflow: TextOverflow.ellipsis),
+                      ),
+                      DropdownMenuItem(
+                        value: 'skin_lesion',
+                        child: Text('Lesión en Piel / Dermatología', overflow: TextOverflow.ellipsis),
+                      ),
+                      DropdownMenuItem(
+                        value: 'clinical_photo',
+                        child: Text('Fotografía Clínica', overflow: TextOverflow.ellipsis),
+                      ),
+                      DropdownMenuItem(
+                        value: 'procedure_video',
+                        child: Text('Video de Procedimiento / Marcha', overflow: TextOverflow.ellipsis),
+                      ),
+                      DropdownMenuItem(
+                        value: 'general',
+                        child: Text('General / Otro', overflow: TextOverflow.ellipsis),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _category = val);
@@ -225,15 +241,16 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                   if (_category == 'skin_lesion' || _category == 'clinical_photo') ...[
                     DropdownButtonFormField<String?>(
                       initialValue: _evolutionStage,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Etapa Evolutiva (Opcional)',
                         prefixIcon: Icon(Icons.timeline),
                       ),
                       items: const [
-                        DropdownMenuItem(value: null, child: Text('Sin especificar')),
-                        DropdownMenuItem(value: 'before_treatment', child: Text('Antes del tratamiento (Basal)')),
-                        DropdownMenuItem(value: 'evolution_control', child: Text('Control evolutivo / En tratamiento')),
-                        DropdownMenuItem(value: 'after_treatment', child: Text('Posterior al tratamiento (Final)')),
+                        DropdownMenuItem(value: null, child: Text('Sin especificar', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'before_treatment', child: Text('Antes del tratamiento (Basal)', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'evolution_control', child: Text('Control evolutivo / En tratamiento', overflow: TextOverflow.ellipsis)),
+                        DropdownMenuItem(value: 'after_treatment', child: Text('Posterior al tratamiento (Final)', overflow: TextOverflow.ellipsis)),
                       ],
                       onChanged: (val) => setState(() => _evolutionStage = val),
                     ),
@@ -261,14 +278,15 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 8,
+                    runSpacing: 8,
                     children: [
                       TextButton(
                         onPressed: () => Navigator.pop(context),
                         child: const Text('Cancelar'),
                       ),
-                      const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
                           if (_fileBytes == null) {

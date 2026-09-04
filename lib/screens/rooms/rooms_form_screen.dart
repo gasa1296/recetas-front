@@ -92,133 +92,190 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
   }
 
   Widget _buildHeader(bool isEditing) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'GESTIÓN DE INFRAESTRUCTURA',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSecondary,
-                    letterSpacing: 1.5,
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (isMobile) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'GESTIÓN DE INFRAESTRUCTURA',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.brandSecondary,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            isEditing ? 'Editar Consultorio' : 'Nuevo Consultorio',
+                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => context.go('/rooms'),
+                      icon: const Icon(Icons.arrow_back),
+                      tooltip: 'Volver',
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  isEditing ? 'Editar Consultorio' : 'Nuevo Consultorio',
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Define el nombre, código y dirección física para los encabezados de recetas y agenda de citas.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'GESTIÓN DE INFRAESTRUCTURA',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.brandSecondary,
+                              letterSpacing: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            isEditing ? 'Editar Consultorio' : 'Nuevo Consultorio',
+                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Define el nombre, código y dirección física para los encabezados de recetas y agenda de citas.',
+                            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/rooms'),
+                      icon: const Icon(Icons.arrow_back, size: 16),
+                      label: const Text('Volver a la lista'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.brandPrimary,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(width: 16),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/rooms'),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('Volver a la lista'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.brandPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildFormCard(bool isEditing) {
-    return Container(
-      padding: const EdgeInsets.all(28),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (_error.isNotEmpty)
-              ApiErrorBanner(
-                error: _error,
-                onDismiss: () => setState(() => _error = ''),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
 
-            Row(
-              children: [
-                Expanded(
-                  child: _buildField(
-                    'Nombre del Consultorio / Sala *',
-                    TextFormField(
-                      initialValue: _form.name,
-                      decoration: const InputDecoration(hintText: 'Ej. Consultorio 104 - Torre Médica A'),
-                      onChanged: (v) => _form = _form.copyWith(name: v),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'El nombre es obligatorio' : null,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildField(
-                    'Código o Identificación *',
-                    TextFormField(
-                      initialValue: _form.identification,
-                      decoration: const InputDecoration(hintText: 'Ej. SALA-01 o CONS-104'),
-                      onChanged: (v) => _form = _form.copyWith(identification: v),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'La identificación es obligatoria' : null,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+        final nameField = _buildField(
+          'Nombre del Consultorio / Sala *',
+          TextFormField(
+            initialValue: _form.name,
+            decoration: const InputDecoration(hintText: 'Ej. Consultorio 104 - Torre Médica A'),
+            onChanged: (v) => _form = _form.copyWith(name: v),
+            validator: (v) => v == null || v.trim().isEmpty ? 'El nombre es obligatorio' : null,
+          ),
+        );
 
-            Row(
+        final codeField = _buildField(
+          'Código o Identificación *',
+          TextFormField(
+            initialValue: _form.identification,
+            decoration: const InputDecoration(hintText: 'Ej. SALA-01 o CONS-104'),
+            onChanged: (v) => _form = _form.copyWith(identification: v),
+            validator: (v) => v == null || v.trim().isEmpty ? 'La identificación es obligatoria' : null,
+          ),
+        );
+
+        final zipField = _buildField(
+          'Código Postal',
+          TextFormField(
+            initialValue: _form.zip,
+            decoration: const InputDecoration(hintText: 'Ej. 1010'),
+            onChanged: (v) => _form = _form.copyWith(zip: v),
+          ),
+        );
+
+        final addressField = _buildField(
+          'Dirección Física',
+          TextFormField(
+            initialValue: _form.address,
+            decoration: const InputDecoration(hintText: 'Ej. Av. Principal, Edif. Centro Clínico, Piso 1'),
+            onChanged: (v) => _form = _form.copyWith(address: v),
+          ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 28),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(
-                  width: 180,
-                  child: _buildField(
-                    'Código Postal',
-                    TextFormField(
-                      initialValue: _form.zip,
-                      decoration: const InputDecoration(hintText: 'Ej. 1010'),
-                      onChanged: (v) => _form = _form.copyWith(zip: v),
-                    ),
+                if (_error.isNotEmpty)
+                  ApiErrorBanner(
+                    error: _error,
+                    onDismiss: () => setState(() => _error = ''),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildField(
-                    'Dirección Física',
-                    TextFormField(
-                      initialValue: _form.address,
-                      decoration: const InputDecoration(hintText: 'Ej. Av. Principal, Edif. Centro Clínico, Piso 1'),
-                      onChanged: (v) => _form = _form.copyWith(address: v),
-                    ),
+
+                if (isMobile) ...[
+                  nameField,
+                  const SizedBox(height: 14),
+                  codeField,
+                  const SizedBox(height: 14),
+                  zipField,
+                  const SizedBox(height: 14),
+                  addressField,
+                ] else ...[
+                  Row(
+                    children: [
+                      Expanded(child: nameField),
+                      const SizedBox(width: 16),
+                      Expanded(child: codeField),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      SizedBox(width: 180, child: zipField),
+                      const SizedBox(width: 16),
+                      Expanded(child: addressField),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 18),
 
             PhoneListField(
               label: 'Teléfonos de Contacto del Consultorio',
@@ -262,7 +319,9 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
         ),
       ),
     );
-  }
+  },
+);
+}
 
   Widget _buildField(String label, Widget child) {
     return Column(

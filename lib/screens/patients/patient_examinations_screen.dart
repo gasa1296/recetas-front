@@ -240,88 +240,142 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Widget _buildHeader(ExaminationsProvider provider) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 650;
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'HISTORIAL CLÍNICO DIAGNÓSTICO',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.brandSecondary,
-                      letterSpacing: 1.5,
+              if (isMobile) ...[
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'HISTORIAL CLÍNICO DIAGNÓSTICO',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.brandSecondary,
+                        letterSpacing: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'Exámenes y Laboratorios en PDF / Imagen',
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _selectedPatient != null ? _openCreateModal : null,
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Registrar Examen'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppTheme.brandPrimary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Exámenes y Laboratorios en PDF / Imagen',
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
+              ] else ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'HISTORIAL CLÍNICO DIAGNÓSTICO',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.brandSecondary,
+                            letterSpacing: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Exámenes y Laboratorios en PDF / Imagen',
+                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                        ),
+                      ],
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: _selectedPatient != null ? _openCreateModal : null,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Registrar Examen'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              const Divider(),
+              const SizedBox(height: 12),
+              // Patient selector and quick stats
+              Wrap(
+                spacing: 12,
+                runSpacing: 10,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
+                      const SizedBox(width: 8),
+                      const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      const SizedBox(width: 8),
+                      if (_loadingPatients)
+                        const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                      else
+                        DropdownButton<int>(
+                          value: _selectedPatient?.id,
+                          items: _patients.map((p) {
+                            return DropdownMenuItem<int>(
+                              value: p.id,
+                              child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
+                            );
+                          }).toList(),
+                          onChanged: (id) {
+                            if (id != null) {
+                              final p = _patients.firstWhere((pat) => pat.id == id);
+                              setState(() => _selectedPatient = p);
+                              provider.setPatient(p.id!);
+                            }
+                          },
+                        ),
+                    ],
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _buildStatBadge('Laboratorio', provider.totalLaboratory, const Color(0xFF0284C7)),
+                      _buildStatBadge('Imagen / Eco', provider.totalImaging, const Color(0xFFD97706)),
+                      _buildStatBadge('Cardiología', provider.totalCardiology, const Color(0xFFE11D48)),
+                    ],
                   ),
                 ],
               ),
-              ElevatedButton.icon(
-                onPressed: _selectedPatient != null ? _openCreateModal : null,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Registrar Examen'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandPrimary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 12),
-          // Patient selector and quick stats
-          Row(
-            children: [
-              const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
-              const SizedBox(width: 10),
-              const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              const SizedBox(width: 12),
-              if (_loadingPatients)
-                const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-              else
-                DropdownButton<int>(
-                  value: _selectedPatient?.id,
-                  items: _patients.map((p) {
-                    return DropdownMenuItem<int>(
-                      value: p.id,
-                      child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
-                    );
-                  }).toList(),
-                  onChanged: (id) {
-                    if (id != null) {
-                      final p = _patients.firstWhere((pat) => pat.id == id);
-                      setState(() => _selectedPatient = p);
-                      provider.setPatient(p.id!);
-                    }
-                  },
-                ),
-              const Spacer(),
-              _buildStatBadge('Laboratorio', provider.totalLaboratory, const Color(0xFF0284C7)),
-              const SizedBox(width: 8),
-              _buildStatBadge('Imagen / Eco', provider.totalImaging, const Color(0xFFD97706)),
-              const SizedBox(width: 8),
-              _buildStatBadge('Cardiología', provider.totalCardiology, const Color(0xFFE11D48)),
-            ],
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -426,25 +480,34 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
-                    Text(
-                      exam.name,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandText),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          exam.name,
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandText),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: typeColor.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            exam.prettyType,
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: typeColor),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                      decoration: BoxDecoration(
-                        color: typeColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        exam.prettyType,
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: typeColor),
-                      ),
-                    ),
-                    const Spacer(),
                     Text(dateStr, style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary)),
                   ],
                 ),
@@ -454,7 +517,14 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                     children: [
                       const Icon(Icons.business_outlined, size: 14, color: AppTheme.brandSecondary),
                       const SizedBox(width: 4),
-                      Text(exam.laboratoryName!, style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary)),
+                      Expanded(
+                        child: Text(
+                          exam.laboratoryName!,
+                          style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -468,7 +538,11 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                   ),
                 ],
                 const SizedBox(height: 12),
-                Row(
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  alignment: WrapAlignment.spaceBetween,
                   children: [
                     if (exam.filesCount > 0)
                       Container(
@@ -489,21 +563,25 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                           ],
                         ),
                       ),
-                    const Spacer(),
-                    TextButton.icon(
-                      onPressed: () => _openViewerModal(exam),
-                      icon: const Icon(Icons.visibility, size: 16),
-                      label: const Text('Ver Detalle'),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      tooltip: 'Editar',
-                      onPressed: () => _openEditModal(exam),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
-                      tooltip: 'Eliminar',
-                      onPressed: () => _deleteExamination(exam),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _openViewerModal(exam),
+                          icon: const Icon(Icons.visibility, size: 16),
+                          label: const Text('Ver'),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.edit_outlined, size: 18),
+                          tooltip: 'Editar',
+                          onPressed: () => _openEditModal(exam),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                          tooltip: 'Eliminar',
+                          onPressed: () => _deleteExamination(exam),
+                        ),
+                      ],
                     ),
                   ],
                 ),

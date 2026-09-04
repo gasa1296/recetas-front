@@ -68,4 +68,13 @@ class Patient {
       birthDate: birthDate ?? this.birthDate,
     );
   }
+
+  DateTime? get birthDateAsDateTime {
+    if (birthDate == null) return null;
+    try {
+      return DateTime.parse(birthDate!);
+    } catch (e) {
+      return null;
+    }
+  }
 }

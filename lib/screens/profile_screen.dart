@@ -272,74 +272,75 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildHeroBanner(String initials, String fullName, String specialtyName) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-            child: Text(
-              initials.isNotEmpty ? initials : 'DR',
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-                color: AppTheme.brandAccent,
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 600;
+        final avatar = CircleAvatar(
+          radius: isMobile ? 30 : 36,
+          backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+          child: Text(
+            initials.isNotEmpty ? initials : 'DR',
+            style: TextStyle(
+              fontSize: isMobile ? 20 : 24,
+              fontWeight: FontWeight.bold,
+              color: AppTheme.brandAccent,
             ),
           ),
-          const SizedBox(width: 20),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        );
+
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  fullName.isNotEmpty ? fullName : 'Doctor',
+                  style: TextStyle(
+                    fontSize: isMobile ? 18 : 22,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.brandPrimary,
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.brandSuccess.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.verified, size: 14, color: AppTheme.brandSuccess),
+                      SizedBox(width: 4),
+                      Text(
+                        'Médico Certificado',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.brandSuccess,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              specialtyName,
+              style: const TextStyle(fontSize: 14, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Row(
-                  children: [
-                    Text(
-                      fullName.isNotEmpty ? fullName : 'Doctor',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: AppTheme.brandSuccess.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.verified, size: 14, color: AppTheme.brandSuccess),
-                          SizedBox(width: 4),
-                          Text(
-                            'Médico Certificado',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              color: AppTheme.brandSuccess,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  specialtyName,
-                  style: const TextStyle(fontSize: 14, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 4),
-                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(Icons.email_outlined, size: 14, color: AppTheme.brandSecondary),
                     const SizedBox(width: 6),
@@ -347,7 +348,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       _form.email,
                       style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
                     ),
-                    const SizedBox(width: 16),
+                  ],
+                ),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     const Icon(Icons.badge_outlined, size: 14, color: AppTheme.brandSecondary),
                     const SizedBox(width: 6),
                     Text(
@@ -358,191 +363,236 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
+          ],
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
           ),
-        ],
-      ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              avatar,
+              SizedBox(width: isMobile ? 14 : 20),
+              Expanded(child: details),
+            ],
+          ),
+        );
+      },
     );
   }
 
   Widget _buildPersonalInfoCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 550;
+
+        final firstNameField = _buildField(
+          'Nombre',
+          TextFormField(
+            initialValue: _form.firstName,
+            decoration: const InputDecoration(hintText: 'Ej. Pauline'),
+            onChanged: (v) => _form = _form.copyWith(firstName: v),
+          ),
+        );
+
+        final lastNameField = _buildField(
+          'Apellido',
+          TextFormField(
+            initialValue: _form.lastName,
+            decoration: const InputDecoration(hintText: 'Ej. Bergstrom'),
+            onChanged: (v) => _form = _form.copyWith(lastName: v),
+          ),
+        );
+
+        final idField = _buildField(
+          'Cédula / Identificación',
+          TextFormField(
+            initialValue: _form.identification,
+            decoration: const InputDecoration(hintText: 'Ej. V-12345678'),
+            onChanged: (v) => _form = _form.copyWith(identification: v),
+          ),
+        );
+
+        final emailField = _buildField(
+          'Correo Electrónico',
+          TextFormField(
+            initialValue: _form.email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(hintText: 'correo@ejemplo.com'),
+            onChanged: (v) => _form = _form.copyWith(email: v),
+          ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.person_outline, color: AppTheme.brandAccent, size: 20),
-              SizedBox(width: 8),
-              Text(
-                'Datos Personales y de Contacto',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+              const Row(
+                children: [
+                  Icon(Icons.person_outline, color: AppTheme.brandAccent, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Datos Personales y de Contacto',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              if (isMobile) ...[
+                firstNameField,
+                const SizedBox(height: 16),
+                lastNameField,
+                const SizedBox(height: 16),
+                idField,
+                const SizedBox(height: 16),
+                emailField,
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(child: firstNameField),
+                    const SizedBox(width: 16),
+                    Expanded(child: lastNameField),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(child: idField),
+                    const SizedBox(width: 16),
+                    Expanded(child: emailField),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 16),
+              PhoneListField(
+                label: 'Teléfonos de Contacto',
+                phones: _form.phone,
+                onChanged: (v) => setState(() => _form = _form.copyWith(phone: v)),
               ),
             ],
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _buildField(
-                  'Nombre',
-                  TextFormField(
-                    initialValue: _form.firstName,
-                    decoration: const InputDecoration(hintText: 'Ej. Pauline'),
-                    onChanged: (v) => _form = _form.copyWith(firstName: v),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildField(
-                  'Apellido',
-                  TextFormField(
-                    initialValue: _form.lastName,
-                    decoration: const InputDecoration(hintText: 'Ej. Bergstrom'),
-                    onChanged: (v) => _form = _form.copyWith(lastName: v),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _buildField(
-                  'Cédula / Identificación',
-                  TextFormField(
-                    initialValue: _form.identification,
-                    decoration: const InputDecoration(hintText: 'Ej. V-12345678'),
-                    onChanged: (v) => _form = _form.copyWith(identification: v),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildField(
-                  'Correo Electrónico',
-                  TextFormField(
-                    initialValue: _form.email,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(hintText: 'correo@ejemplo.com'),
-                    onChanged: (v) => _form = _form.copyWith(email: v),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          PhoneListField(
-            label: 'Teléfonos de Contacto',
-            phones: _form.phone,
-            onChanged: (v) => setState(() => _form = _form.copyWith(phone: v)),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 
   Widget _buildSpecialtyCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 20),
-              SizedBox(width: 8),
-              Text(
-                'Especialidad Médica y Colegiatura',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          _buildField(
-            'Nombre de la Especialidad',
-            TextFormField(
-              initialValue: _form.specialty?.name ?? '',
-              decoration: const InputDecoration(hintText: 'Ej. Pediatría, Medicina Interna, Cardiología'),
-              onChanged: (v) {
-                setState(() {
-                  _form = _form.copyWith(
-                    specialty: Specialty(
-                      id: _form.specialty?.id,
-                      name: v,
-                      identification: _form.specialty?.identification ?? SpecialtyIdentification(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isMobile = constraints.maxWidth < 550;
+
+        final regField = _buildField(
+          'Registro MPPS / Matrícula',
+          TextFormField(
+            initialValue: _form.specialty?.identification.medicRegistration ?? '',
+            decoration: const InputDecoration(hintText: 'Ej. 758056'),
+            onChanged: (v) {
+              setState(() {
+                _form = _form.copyWith(
+                  specialty: Specialty(
+                    id: _form.specialty?.id,
+                    name: _form.specialty?.name ?? '',
+                    identification: SpecialtyIdentification(
+                      medicSociety: _form.specialty?.identification.medicSociety ?? '',
+                      medicRegistration: v,
                     ),
-                  );
-                });
-              },
-            ),
+                  ),
+                );
+              });
+            },
           ),
-          const SizedBox(height: 16),
-          Row(
+        );
+
+        final societyField = _buildField(
+          'Colegio de Médicos / Sociedad',
+          TextFormField(
+            initialValue: _form.specialty?.identification.medicSociety ?? '',
+            decoration: const InputDecoration(hintText: 'Ej. 136550'),
+            onChanged: (v) {
+              setState(() {
+                _form = _form.copyWith(
+                  specialty: Specialty(
+                    id: _form.specialty?.id,
+                    name: _form.specialty?.name ?? '',
+                    identification: SpecialtyIdentification(
+                      medicSociety: v,
+                      medicRegistration: _form.specialty?.identification.medicRegistration ?? '',
+                    ),
+                  ),
+                );
+              });
+            },
+          ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isMobile ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _buildField(
-                  'Registro MPPS / Matrícula',
-                  TextFormField(
-                    initialValue: _form.specialty?.identification.medicRegistration ?? '',
-                    decoration: const InputDecoration(hintText: 'Ej. 758056'),
-                    onChanged: (v) {
-                      setState(() {
-                        _form = _form.copyWith(
-                          specialty: Specialty(
-                            id: _form.specialty?.id,
-                            name: _form.specialty?.name ?? '',
-                            identification: SpecialtyIdentification(
-                              medicSociety: _form.specialty?.identification.medicSociety ?? '',
-                              medicRegistration: v,
-                            ),
-                          ),
-                        );
-                      });
-                    },
+              const Row(
+                children: [
+                  Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 20),
+                  SizedBox(width: 8),
+                  Text(
+                    'Especialidad Médica y Colegiatura',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
                   ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              _buildField(
+                'Nombre de la Especialidad',
+                TextFormField(
+                  initialValue: _form.specialty?.name ?? '',
+                  decoration: const InputDecoration(hintText: 'Ej. Pediatría, Medicina Interna, Cardiología'),
+                  onChanged: (v) {
+                    setState(() {
+                      _form = _form.copyWith(
+                        specialty: Specialty(
+                          id: _form.specialty?.id,
+                          name: v,
+                          identification: _form.specialty?.identification ?? SpecialtyIdentification(),
+                        ),
+                      );
+                    });
+                  },
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: _buildField(
-                  'Colegio de Médicos / Sociedad',
-                  TextFormField(
-                    initialValue: _form.specialty?.identification.medicSociety ?? '',
-                    decoration: const InputDecoration(hintText: 'Ej. 136550'),
-                    onChanged: (v) {
-                      setState(() {
-                        _form = _form.copyWith(
-                          specialty: Specialty(
-                            id: _form.specialty?.id,
-                            name: _form.specialty?.name ?? '',
-                            identification: SpecialtyIdentification(
-                              medicSociety: v,
-                              medicRegistration: _form.specialty?.identification.medicRegistration ?? '',
-                            ),
-                          ),
-                        );
-                      });
-                    },
-                  ),
+              const SizedBox(height: 16),
+              if (isMobile) ...[
+                regField,
+                const SizedBox(height: 16),
+                societyField,
+              ] else ...[
+                Row(
+                  children: [
+                    Expanded(child: regField),
+                    const SizedBox(width: 16),
+                    Expanded(child: societyField),
+                  ],
                 ),
-              ),
+              ],
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 

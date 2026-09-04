@@ -16,6 +16,15 @@ class AuthService {
     };
   }
 
+  Future<Map<String, dynamic>> register(Map<String, dynamic> data) async {
+    final response = await _api.post('/auth/register', body: data);
+    final responseData = response['data'];
+    return {
+      'token': responseData['token'] as String,
+      'profile': Profile.fromJson(responseData['profile']),
+    };
+  }
+
   Future<void> logout() async {
     try {
       await _api.post('/auth/logout');

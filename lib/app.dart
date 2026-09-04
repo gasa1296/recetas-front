@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
 import 'screens/login_screen.dart';
+import 'screens/register_screen.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/rooms/rooms_index_screen.dart';
@@ -39,16 +40,21 @@ class RecetasApp extends StatelessWidget {
       redirect: (context, state) {
         final auth = context.read<AuthProvider>();
         final isLoggedIn = auth.isAuthenticated;
-        final isLoginRoute = state.matchedLocation == '/login';
+        final loc = state.matchedLocation;
+        final isAuthRoute = loc == '/login' || loc == '/register';
 
-        if (!isLoggedIn && !isLoginRoute) return '/login';
-        if (isLoggedIn && isLoginRoute) return '/';
+        if (!isLoggedIn && !isAuthRoute) return '/login';
+        if (isLoggedIn && isAuthRoute) return '/';
         return null;
       },
       routes: [
         GoRoute(
           path: '/login',
           builder: (context, state) => const LoginScreen(),
+        ),
+        GoRoute(
+          path: '/register',
+          builder: (context, state) => const RegisterScreen(),
         ),
         ShellRoute(
           builder: (context, state, child) => AppLayout(child: child),

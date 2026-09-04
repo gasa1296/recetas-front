@@ -50,6 +50,25 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> register(Map<String, dynamic> data) async {
+    _loading = true;
+    notifyListeners();
+
+    try {
+      final result = await _authService.register(data);
+      _token = result['token'] as String;
+      _user = result['profile'] as Profile;
+
+      await _api.setToken(_token);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('auth_token', _token!);
+      await prefs.setString('auth_user', json.encode(_user!.toJson()));
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> logout() async {
     try {
       await _authService.logout();

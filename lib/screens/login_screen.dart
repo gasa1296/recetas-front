@@ -128,6 +128,30 @@ class _LoginScreenState extends State<LoginScreen> {
                             child: Text(_loading ? 'Ingresando...' : 'Iniciar sesión'),
                           ),
                         ),
+                        const SizedBox(height: 16),
+                        const Divider(color: AppTheme.brandBorder),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            const Text(
+                              '¿Eres un médico nuevo?',
+                              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                            ),
+                            TextButton(
+                              onPressed: () => context.go('/register'),
+                              child: const Text(
+                                'Regístrate aquí',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.brandAccent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
                   ),

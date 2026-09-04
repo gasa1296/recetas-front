@@ -22,10 +22,10 @@ void main() {
           ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
           ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
         ],
-        child: const RecetasApp(),
+        child: const CreaMedApp(),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(RecetasApp), findsOneWidget);
+    expect(find.byType(CreaMedApp), findsOneWidget);
   });
 }

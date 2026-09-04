@@ -46,7 +46,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
         ChangeNotifierProvider(create: (_) => StatisticsProvider()),
       ],
-      child: const RecetasApp(),
+      child: const CreaMedApp(),
     ),
   );
 }

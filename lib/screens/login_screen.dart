@@ -60,7 +60,7 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Text(
-                  'Recetas',
+                  'CreaMed',
                   style: TextStyle(
                     fontSize: 30,
                     fontWeight: FontWeight.bold,

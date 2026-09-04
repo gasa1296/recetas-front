@@ -1,11 +1,11 @@
 {
-    "name": "front",
-    "short_name": "front",
+    "name": "CreaMed",
+    "short_name": "CreaMed",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "CreaMed - Sistema de Prescripción Médica",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -20,13 +20,13 @@ import 'screens/patients/patient_examinations_screen.dart';
 import 'screens/statistics/prescription_statistics_screen.dart';
 import 'widgets/app_layout.dart';
 
-class RecetasApp extends StatelessWidget {
-  const RecetasApp({super.key});
+class CreaMedApp extends StatelessWidget {
+  const CreaMedApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'Recetas',
+      title: 'CreaMed',
       theme: AppTheme.lightTheme,
       routerConfig: _router(context),
       debugShowCheckedModeBanner: false,
@@ -153,3 +153,5 @@ class RecetasApp extends StatelessWidget {
     );
   }
 }
+
+typedef RecetasApp = CreaMedApp;

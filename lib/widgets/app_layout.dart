@@ -63,7 +63,7 @@ class _AppLayoutState extends State<AppLayout> {
                 Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 22),
                 const SizedBox(width: 8),
                 Text(
-                  'Recetas',
+                  'CreaMed',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     color: AppTheme.brandPrimary,

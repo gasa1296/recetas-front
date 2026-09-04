@@ -823,7 +823,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(height: 16),
           _buildInfoRow('Estándar Criptográfico', 'X.509 v3 / PKCS#12'),
           _buildInfoRow('Algoritmo de Hash', 'SHA-256 with RSA'),
-          _buildInfoRow('Emisor', 'Sistema de Recetas Médicas CA'),
+          _buildInfoRow('Emisor', 'Sistema CreaMed'),
           _buildInfoRow('Verificación', 'QR Público y Hash Criptográfico'),
         ],
       ),

@@ -76,18 +76,20 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
 
     final isEditing = widget.id != null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(isEditing),
-        const SizedBox(height: 24),
-        Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 750),
-            child: _buildFormCard(isEditing),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(isEditing),
+          const SizedBox(height: 24),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 750),
+              child: _buildFormCard(isEditing),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 

@@ -8,6 +8,7 @@ class PatientSelector extends StatefulWidget {
   final String initialIdentification;
   final ValueChanged<Patient> onSelected;
   final ValueChanged<String> onIdentificationChanged;
+  final FormFieldValidator<String>? validator;
 
   const PatientSelector({
     super.key,
@@ -15,6 +16,7 @@ class PatientSelector extends StatefulWidget {
     this.initialIdentification = '',
     required this.onSelected,
     required this.onIdentificationChanged,
+    this.validator,
   });
 
   @override
@@ -37,6 +39,15 @@ class _PatientSelectorState extends State<PatientSelector> {
     super.initState();
     _controller.text = widget.initialIdentification;
     _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void didUpdateWidget(covariant PatientSelector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialIdentification != oldWidget.initialIdentification &&
+        widget.initialIdentification != _controller.text) {
+      _controller.text = widget.initialIdentification;
+    }
   }
 
   @override
@@ -118,6 +129,7 @@ class _PatientSelectorState extends State<PatientSelector> {
           controller: _controller,
           onChanged: _onInputChanged,
           onTap: () => setState(() => _showDropdown = _results.isNotEmpty),
+          validator: widget.validator ?? (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
           decoration: const InputDecoration(
             hintText: 'Escriba la identificación para buscar o crear...',
           ),

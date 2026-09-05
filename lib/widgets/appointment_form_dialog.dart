@@ -12,12 +12,16 @@ class AppointmentFormDialog extends StatefulWidget {
   final Appointment? appointment;
   final DateTime? initialDate;
   final int? initialPatientId;
+  final List<Patient>? initialPatients;
+  final List<Room>? initialRooms;
 
   const AppointmentFormDialog({
     super.key,
     this.appointment,
     this.initialDate,
     this.initialPatientId,
+    this.initialPatients,
+    this.initialRooms,
   });
 
   @override

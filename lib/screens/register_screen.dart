@@ -734,8 +734,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                     // Enlace a Login
                     Center(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           const Text(
                             '¿Ya posees una cuenta médica registrada?',
@@ -796,7 +797,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
                   children: [
                     Text(
                       'Alta Profesional de Médicos',
@@ -806,7 +810,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         color: AppTheme.brandPrimary,
                       ),
                     ),
-                    SizedBox(width: 8),
                     Badge(
                       label: Text('Oficial'),
                       backgroundColor: AppTheme.brandSuccess,

@@ -584,92 +584,103 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
           const Divider(),
           const SizedBox(height: 8),
           // Action Buttons
-          Row(
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              if (app.isScheduled || app.isConfirmed) ...[
-                OutlinedButton.icon(
-                  onPressed: () => _updateStatus(app, 'in_waiting_room'),
-                  icon: const Icon(Icons.people_alt_outlined, size: 16),
-                  label: const Text('En sala'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFFC2410C),
-                    side: const BorderSide(color: Color(0xFFFED7AA)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  onPressed: () => _updateStatus(app, 'in_consultation'),
-                  icon: const Icon(Icons.meeting_room_outlined, size: 16),
-                  label: const Text('Iniciar Consulta'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF166534),
-                    foregroundColor: Colors.white,
-                  ),
-                ),
-              ],
-              if (app.isInWaitingRoom) ...[
-                ElevatedButton.icon(
-                  onPressed: () => _updateStatus(app, 'in_consultation'),
-                  icon: const Icon(Icons.meeting_room_outlined, size: 16),
-                  label: const Text('Pasar a Consulta'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF166534),
-                    foregroundColor: Colors.white,
-                  ),
-                ),
-              ],
-              if (app.isInConsultation) ...[
-                ElevatedButton.icon(
-                  onPressed: () {
-                    // Navigate directly to create prescription prefilled with patient and room!
-                    final uri = Uri(
-                      path: '/prescriptions/create',
-                      queryParameters: {
-                        if (app.patientId != null) 'patient_id': app.patientId.toString(),
-                        if (app.roomId != null) 'room_id': app.roomId.toString(),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (app.isScheduled || app.isConfirmed) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => _updateStatus(app, 'in_waiting_room'),
+                      icon: const Icon(Icons.people_alt_outlined, size: 16),
+                      label: const Text('En sala'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFFC2410C),
+                        side: const BorderSide(color: Color(0xFFFED7AA)),
+                      ),
+                    ),
+                    ElevatedButton.icon(
+                      onPressed: () => _updateStatus(app, 'in_consultation'),
+                      icon: const Icon(Icons.meeting_room_outlined, size: 16),
+                      label: const Text('Iniciar Consulta'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF166534),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                  if (app.isInWaitingRoom) ...[
+                    ElevatedButton.icon(
+                      onPressed: () => _updateStatus(app, 'in_consultation'),
+                      icon: const Icon(Icons.meeting_room_outlined, size: 16),
+                      label: const Text('Pasar a Consulta'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF166534),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                  if (app.isInConsultation) ...[
+                    ElevatedButton.icon(
+                      onPressed: () {
+                        final uri = Uri(
+                          path: '/prescriptions/create',
+                          queryParameters: {
+                            if (app.patientId != null) 'patient_id': app.patientId.toString(),
+                            if (app.roomId != null) 'room_id': app.roomId.toString(),
+                          },
+                        );
+                        context.go(uri.toString());
                       },
-                    );
-                    context.go(uri.toString());
-                  },
-                  icon: const Icon(Icons.description, size: 18),
-                  label: const Text('Emitir Récipe'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () => _updateStatus(app, 'completed'),
-                  icon: const Icon(Icons.check_circle_outline, size: 16),
-                  label: const Text('Finalizar Cita'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF166534),
-                    side: const BorderSide(color: Color(0xFFBBF7D0)),
-                  ),
-                ),
-              ],
-              const Spacer(),
-              if (app.patientId != null) ...[
-                IconButton(
-                  icon: const Icon(Icons.photo_library_outlined, size: 18, color: AppTheme.brandPrimaryLight),
-                  tooltip: 'Expediente multimedia (RX / Fotos)',
-                  onPressed: () => context.go('/patients/${app.patientId}/media'),
-                ),
-              ],
-              if (!app.isCancelled && !app.isCompleted) ...[
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  tooltip: 'Editar / Reprogramar',
-                  onPressed: () => _openEditModal(app),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.cancel_outlined, size: 18, color: AppTheme.brandError),
-                  tooltip: 'Cancelar Cita',
-                  onPressed: () => _cancelAppointment(app),
-                ),
-              ],
+                      icon: const Icon(Icons.description, size: 18),
+                      label: const Text('Emitir Récipe'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.brandPrimary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => _updateStatus(app, 'completed'),
+                      icon: const Icon(Icons.check_circle_outline, size: 16),
+                      label: const Text('Finalizar Cita'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF166534),
+                        side: const BorderSide(color: Color(0xFFBBF7D0)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (app.patientId != null) ...[
+                    IconButton(
+                      icon: const Icon(Icons.photo_library_outlined, size: 18, color: AppTheme.brandPrimaryLight),
+                      tooltip: 'Expediente multimedia (RX / Fotos)',
+                      onPressed: () => context.go('/patients/${app.patientId}/media'),
+                    ),
+                  ],
+                  if (!app.isCancelled && !app.isCompleted) ...[
+                    IconButton(
+                      icon: const Icon(Icons.edit_outlined, size: 18),
+                      tooltip: 'Editar / Reprogramar',
+                      onPressed: () => _openEditModal(app),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.cancel_outlined, size: 18, color: AppTheme.brandError),
+                      tooltip: 'Cancelar Cita',
+                      onPressed: () => _cancelAppointment(app),
+                    ),
+                  ],
+                ],
+              ),
             ],
           ),
         ],

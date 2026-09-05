@@ -352,24 +352,31 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                       if (_loadingPatients)
                         const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
                       else
-                        DropdownButton<int>(
-                          value: _selectedPatient?.id,
-                          items: _patients.map((p) {
-                            return DropdownMenuItem<int>(
-                              value: p.id,
-                              child: Text('${p.firstName} ${p.lastName} (${p.identification})'),
-                            );
-                          }).toList(),
-                          onChanged: (id) {
-                            if (id != null) {
-                              final p = _patients.firstWhere((pat) => pat.id == id);
-                              setState(() {
-                                _selectedPatient = p;
-                                _thumbnailCache.clear();
-                              });
-                              provider.setPatient(p.id!);
-                            }
-                          },
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 260),
+                          child: DropdownButton<int>(
+                            value: _selectedPatient?.id,
+                            isExpanded: true,
+                            items: _patients.map((p) {
+                              return DropdownMenuItem<int>(
+                                value: p.id,
+                                child: Text(
+                                  '${p.firstName} ${p.lastName} (${p.identification})',
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              );
+                            }).toList(),
+                            onChanged: (id) {
+                              if (id != null) {
+                                final p = _patients.firstWhere((pat) => pat.id == id);
+                                setState(() {
+                                  _selectedPatient = p;
+                                  _thumbnailCache.clear();
+                                });
+                                provider.setPatient(p.id!);
+                              }
+                            },
+                          ),
                         ),
                     ],
                   ),

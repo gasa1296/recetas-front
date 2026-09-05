@@ -873,49 +873,78 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: const Color(0xFFFDE68A)),
         ),
-        child: Row(
-          children: [
-            const Icon(Icons.edit_note, color: Color(0xFFD97706), size: 36),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 600;
+            final content = Row(
+              children: [
+                const Icon(Icons.edit_note, color: Color(0xFFD97706), size: 36),
+                const SizedBox(width: 14),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Receta en modo Borrador',
+                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                      ),
+                      SizedBox(height: 4),
+                      Text(
+                        'Esta receta aún no ha sido emitida formalmente. Puede modificarla o firmarla con su rúbrica para sellar el récipe oficial.',
+                        style: TextStyle(fontSize: 13, color: Color(0xFFB45309)),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+
+            final actions = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/prescriptions/${p.id}/edit'),
+                  icon: const Icon(Icons.edit, size: 16),
+                  label: const Text('Editar'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF92400E),
+                    side: const BorderSide(color: Color(0xFFFCD34D)),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                ),
+                ElevatedButton.icon(
+                  onPressed: _handleSignAndEmit,
+                  icon: const Icon(Icons.draw, size: 18),
+                  label: const Text('Firmar y Emitir'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppTheme.brandPrimary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  ),
+                ),
+              ],
+            );
+
+            if (isCompact) {
+              return Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Receta en modo Borrador',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'Esta receta aún no ha sido emitida formalmente. Puede modificarla o firmarla con su rúbrica para sellar el récipe oficial.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFFB45309)),
-                  ),
+                  content,
+                  const SizedBox(height: 14),
+                  actions,
                 ],
-              ),
-            ),
-            const SizedBox(width: 16),
-            OutlinedButton.icon(
-              onPressed: () => context.go('/prescriptions/${p.id}/edit'),
-              icon: const Icon(Icons.edit, size: 16),
-              label: const Text('Editar'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF92400E),
-                side: const BorderSide(color: Color(0xFFFCD34D)),
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              ),
-            ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: _handleSignAndEmit,
-              icon: const Icon(Icons.draw, size: 18),
-              label: const Text('Firmar y Emitir'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.brandPrimary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              ),
-            ),
-          ],
+              );
+            }
+
+            return Row(
+              children: [
+                Expanded(child: content),
+                const SizedBox(width: 16),
+                actions,
+              ],
+            );
+          },
         ),
       );
     }
@@ -1087,10 +1116,16 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 10,
             children: [
-              Row(
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
                 children: [
                   Container(
                     width: 4,
@@ -1100,12 +1135,10 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const SizedBox(width: 10),
                   const Text(
                     'Citas Programadas y Consultas de Control',
                     style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
                   ),
-                  const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(

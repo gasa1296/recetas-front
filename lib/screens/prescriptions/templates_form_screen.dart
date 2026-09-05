@@ -103,77 +103,95 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
 
     final isEditing = widget.id != null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(isEditing),
-        const SizedBox(height: 24),
-        if (_error.isNotEmpty) _buildError(),
-        Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildDataSection(),
-              const SizedBox(height: 24),
-              _buildMedicamentsSection(),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeader(bool isEditing) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
+          _buildHeader(isEditing),
+          const SizedBox(height: 24),
+          if (_error.isNotEmpty) _buildError(),
+          Form(
+            key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'ESQUEMAS CLÍNICOS',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSecondary,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isEditing ? 'Editar Plantilla de Receta' : 'Nueva Plantilla de Receta',
-                  style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Configura los fármacos, dosis, frecuencias y sugerencias comerciales habituales.',
-                  style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
-                ),
+                _buildDataSection(),
+                const SizedBox(height: 24),
+                _buildMedicamentsSection(),
               ],
-            ),
-          ),
-          const SizedBox(width: 16),
-          OutlinedButton.icon(
-            onPressed: () => context.go('/templates'),
-            icon: const Icon(Icons.arrow_back, size: 16),
-            label: const Text('Volver a la lista'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppTheme.brandPrimary,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildHeader(bool isEditing) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 600;
+        final titleContent = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'ESQUEMAS CLÍNICOS',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.brandSecondary,
+                letterSpacing: 1.5,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isEditing ? 'Editar Plantilla de Receta' : 'Nueva Plantilla de Receta',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Configura los fármacos, dosis, frecuencias y sugerencias comerciales habituales.',
+              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            ),
+          ],
+        );
+
+        final backButton = OutlinedButton.icon(
+          onPressed: () => context.go('/templates'),
+          icon: const Icon(Icons.arrow_back, size: 16),
+          label: const Text('Volver a la lista'),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppTheme.brandPrimary,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+        );
+
+        return Container(
+          padding: EdgeInsets.all(isCompact ? 16 : 24),
+          decoration: BoxDecoration(
+            color: AppTheme.brandSurface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppTheme.brandBorder),
+          ),
+          child: isCompact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleContent,
+                    const SizedBox(height: 14),
+                    backButton,
+                  ],
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: titleContent),
+                    const SizedBox(width: 16),
+                    backButton,
+                  ],
+                ),
+        );
+      },
     );
   }
 
@@ -200,9 +218,11 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
             children: [
               Icon(Icons.bookmark_outline, color: AppTheme.brandAccent, size: 20),
               SizedBox(width: 8),
-              Text(
-                'Identificación del Esquema / Plantilla',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+              Expanded(
+                child: Text(
+                  'Identificación del Esquema / Plantilla',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
               ),
             ],
           ),
@@ -268,30 +288,26 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
+            runSpacing: 6,
             children: [
-              Row(
-                children: [
-                  const Icon(Icons.medication_outlined, color: AppTheme.brandAccent, size: 20),
-                  const SizedBox(width: 8),
-                  const Text(
-                    'Fármacos del Esquema',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                  ),
-                  const SizedBox(width: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppTheme.brandAccent.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${meds.length} agregados',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
-                    ),
-                  ),
-                ],
+              const Icon(Icons.medication_outlined, color: AppTheme.brandAccent, size: 20),
+              const Text(
+                'Fármacos del Esquema',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${meds.length} agregados',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                ),
               ),
             ],
           ),
@@ -335,38 +351,41 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 14,
-                                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.15),
-                                child: Text(
-                                  '${i + 1}',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                          CircleAvatar(
+                            radius: 14,
+                            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.15),
+                            child: Text(
+                              '${i + 1}',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                Text(
+                                  '${med.activeIngredient} ${med.concentration}',
+                                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Text(
-                                '${med.activeIngredient} ${med.concentration}',
-                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                              ),
-                              if (med.type.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                  decoration: BoxDecoration(
-                                    color: Colors.grey.shade200,
-                                    borderRadius: BorderRadius.circular(4),
+                                if (med.type.isNotEmpty)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade200,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                    child: Text(
+                                      med.type,
+                                      style: const TextStyle(fontSize: 10, color: AppTheme.brandSecondary),
+                                    ),
                                   ),
-                                  child: Text(
-                                    med.type,
-                                    style: const TextStyle(fontSize: 10, color: AppTheme.brandSecondary),
-                                  ),
-                                ),
                               ],
-                            ],
+                            ),
                           ),
                           IconButton(
                             icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
@@ -417,14 +436,16 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
           const Divider(height: 1),
           const SizedBox(height: 20),
 
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               TextButton(
                 onPressed: () => context.go('/templates'),
                 child: const Text('Cancelar'),
               ),
-              const SizedBox(width: 12),
               ElevatedButton.icon(
                 onPressed: _loading ? null : _handleSubmit,
                 icon: _loading

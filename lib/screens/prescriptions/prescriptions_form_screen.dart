@@ -41,6 +41,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _birthDateController = TextEditingController();
   late Prescription _form;
   late Patient _patientForm;
   List<Room> _rooms = [];
@@ -69,6 +70,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
+    _birthDateController.dispose();
     super.dispose();
   }
 
@@ -77,6 +79,25 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _firstNameController.text = patient.firstName;
     _lastNameController.text = patient.lastName;
     _emailController.text = patient.email;
+    _birthDateController.text = patient.birthDate ?? '';
+  }
+
+  Future<void> _pickBirthDate() async {
+    final currentParsed = _patientForm.birthDateAsDateTime;
+    final initial = currentParsed ?? DateTime(1990, 1, 1);
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial.isAfter(DateTime.now()) ? DateTime.now() : initial,
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      final formatted = _formatBirthDate(picked);
+      setState(() {
+        _patientForm = _patientForm.copyWith(birthDate: formatted);
+        _birthDateController.text = formatted;
+      });
+    }
   }
 
   Future<void> _loadData() async {
@@ -86,12 +107,20 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       final generalService = GeneralService();
 
       final results = await Future.wait([
-        roomService.list(),
-        generalService.listGenders(),
+        roomService.list().catchError((_) => <Room>[]),
+        generalService.listGenders().catchError((_) => <String, String>{
+          'male': 'Masculino',
+          'female': 'Femenino',
+          'other': 'Otro',
+        }),
       ]);
 
       _rooms = results[0] as List<Room>;
       _genders = results[1] as Map<String, String>;
+
+      if (_rooms.isNotEmpty && _form.roomId == null && widget.roomId == null) {
+        _form = _form.copyWith(roomId: _rooms.first.id);
+      }
 
       if (widget.id != null && mounted) {
         final prescription = await context.read<PrescriptionsProvider>().loadPrescription(widget.id!);
@@ -110,6 +139,11 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         _form = _form.copyWith(roomId: widget.roomId);
       }
       setState(() => _initialized = true);
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _initialized = true;
+      });
     } finally {
       setState(() => _loading = false);
     }
@@ -201,9 +235,22 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Future<void> _handleSubmit() async {
+    _formKey.currentState?.save();
+
+    final dateText = _birthDateController.text.trim();
+    if (dateText.isNotEmpty && _patientForm.birthDate != dateText) {
+      _patientForm = _patientForm.copyWith(birthDate: dateText);
+    }
+
     if (!_formKey.currentState!.validate()) return;
+
     if (_patientForm.birthDateAsDateTime == null) {
       setState(() => _error = 'La fecha de nacimiento es obligatoria.');
+      return;
+    }
+
+    if (_form.roomId == null) {
+      setState(() => _error = 'Debe seleccionar un consultorio.');
       return;
     }
 
@@ -245,29 +292,31 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _buildHeader(),
-        const SizedBox(height: 24),
-        if (_error.isNotEmpty) _buildError(),
-        Form(
-          key: _formKey,
-          child: Column(
-            children: [
-              _buildPatientSection(),
-              const SizedBox(height: 20),
-              _buildClinicalContextSection(),
-              const SizedBox(height: 20),
-              _buildVitalSignsSection(),
-              const SizedBox(height: 20),
-              _buildDiagnosisSection(),
-              const SizedBox(height: 20),
-              _buildMedicamentsSection(),
-            ],
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          const SizedBox(height: 24),
+          if (_error.isNotEmpty) _buildError(),
+          Form(
+            key: _formKey,
+            child: Column(
+              children: [
+                _buildPatientSection(),
+                const SizedBox(height: 20),
+                _buildClinicalContextSection(),
+                const SizedBox(height: 20),
+                _buildVitalSignsSection(),
+                const SizedBox(height: 20),
+                _buildDiagnosisSection(),
+                const SizedBox(height: 20),
+                _buildMedicamentsSection(),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -499,6 +548,15 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               onChanged: (v) => _patientForm = _patientForm.copyWith(email: v),
+              validator: (v) {
+                if (v != null && v.trim().isNotEmpty) {
+                  final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                  if (!emailRegex.hasMatch(v.trim())) {
+                    return 'Correo electrónico inválido';
+                  }
+                }
+                return null;
+              },
             ),
           ],
         );
@@ -526,13 +584,39 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         final birthDateField = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            InputDatePickerFormField(
-              initialDate: _patientForm.birthDateAsDateTime,
-              firstDate: DateTime(1900),
-              lastDate: DateTime.now(),
-              onDateSubmitted: (v) => setState(() => _patientForm = _patientForm.copyWith(birthDate: _formatBirthDate(v))),
-              onDateSaved: (v) => setState(() => _patientForm = _patientForm.copyWith(birthDate: _formatBirthDate(v))),
-              fieldLabelText: 'Fecha de nacimiento *',
+            _buildLabel('Fecha de nacimiento', required: true),
+            TextFormField(
+              controller: _birthDateController,
+              decoration: InputDecoration(
+                hintText: 'AAAA-MM-DD',
+                prefixIcon: const Icon(Icons.cake_outlined),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  tooltip: 'Seleccionar fecha',
+                  onPressed: _pickBirthDate,
+                ),
+              ),
+              keyboardType: TextInputType.datetime,
+              onChanged: (v) {
+                final trimmed = v.trim();
+                setState(() {
+                  _patientForm = _patientForm.copyWith(birthDate: trimmed.isEmpty ? null : trimmed);
+                });
+              },
+              validator: (v) {
+                if (v == null || v.trim().isEmpty) {
+                  return 'La fecha de nacimiento es obligatoria';
+                }
+                try {
+                  final d = DateTime.parse(v.trim());
+                  if (d.isAfter(DateTime.now())) {
+                    return 'La fecha no puede ser futura';
+                  }
+                } catch (_) {
+                  return 'Formato inválido (AAAA-MM-DD)';
+                }
+                return null;
+              },
             ),
           ],
         );
@@ -642,7 +726,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildLabel('Consultorio'),
+                  _buildLabel('Consultorio', required: true),
                   DropdownButtonFormField<int>(
                     isExpanded: true,
                     initialValue: _form.roomId,
@@ -653,6 +737,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                       );
                     }).toList(),
                     onChanged: (v) => setState(() => _form = _form.copyWith(roomId: v)),
+                    validator: (v) => v == null ? 'Requerido' : null,
                     decoration: const InputDecoration(hintText: 'Seleccionar consultorio'),
                   ),
                 ],
@@ -787,13 +872,20 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Cantidad', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                                 const Text('Cantidad *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
                                 TextFormField(
                                   initialValue: med.medicamentQuantity?.toString() ?? '',
+                                  keyboardType: TextInputType.number,
                                   onChanged: (v) {
                                     final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
                                     meds[i] = meds[i].copyWith(medicamentQuantity: int.tryParse(v));
                                     setState(() => _form = _form.copyWith(medicaments: meds));
+                                  },
+                                  validator: (v) {
+                                    if (v == null || v.trim().isEmpty) return 'Requerido';
+                                    final n = int.tryParse(v.trim());
+                                    if (n == null || n < 0) return 'Inválido';
+                                    return null;
                                   },
                                 ),
                               ],
@@ -804,7 +896,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Dosificación', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                                const Text('Dosificación *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
                                 TextFormField(
                                   initialValue: med.dosage,
                                   onChanged: (v) {
@@ -812,6 +904,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                                     meds[i] = meds[i].copyWith(dosage: v);
                                     setState(() => _form = _form.copyWith(medicaments: meds));
                                   },
+                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
                                 ),
                               ],
                             ),
@@ -821,7 +914,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Frecuencia', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                                const Text('Frecuencia *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
                                 TextFormField(
                                   initialValue: med.frequency,
                                   onChanged: (v) {
@@ -829,6 +922,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                                     meds[i] = meds[i].copyWith(frequency: v);
                                     setState(() => _form = _form.copyWith(medicaments: meds));
                                   },
+                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
                                 ),
                               ],
                             ),
@@ -838,7 +932,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Duración', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                                const Text('Duración *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
                                 TextFormField(
                                   initialValue: med.duration,
                                   onChanged: (v) {
@@ -846,6 +940,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                                     meds[i] = meds[i].copyWith(duration: v);
                                     setState(() => _form = _form.copyWith(medicaments: meds));
                                   },
+                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
                                 ),
                               ],
                             ),

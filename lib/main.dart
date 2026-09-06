@@ -14,6 +14,8 @@ import 'providers/patient_media_provider.dart';
 import 'providers/examinations_provider.dart';
 import 'providers/statistics_provider.dart';
 import 'app.dart';
+// ignore: depend_on_referenced_packages
+// import 'package:flutter_driver/driver_extension.dart';
 
 // Dev-only: accept self-signed certificates while debugging.
 class DevHttpOverrides extends HttpOverrides {
@@ -26,6 +28,9 @@ class DevHttpOverrides extends HttpOverrides {
 }
 
 Future<void> main() async {
+  if (kDebugMode) {
+    // enableFlutterDriverExtension();
+  }
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load();
   await initializeDateFormatting('es', null);

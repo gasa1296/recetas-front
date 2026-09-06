@@ -48,47 +48,51 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
         setState(() => _uploadingFile = true);
 
         final titleController = TextEditingController(text: file.name.split('.').first);
-        if (!mounted) return;
+        try {
+          if (!mounted) return;
 
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Adjuntar Reporte Adicional'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Archivo: ${file.name}'),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(labelText: 'Título o Descripción del reporte'),
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Adjuntar Reporte Adicional'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Archivo: ${file.name}'),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Título o Descripción del reporte'),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Adjuntar'),
                 ),
               ],
             ),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Adjuntar'),
-              ),
-            ],
-          ),
-        );
-
-        if (confirmed == true && mounted) {
-          // Upload via ExaminationService / PatientMediaService
-          final uploaded = await _mediaService.upload(
-            widget.patientId,
-            bytes: bytes,
-            filename: file.name,
-            category: 'examination',
-            title: titleController.text.trim(),
           );
 
-          setState(() {
-            _files.add(uploaded);
-          });
-          widget.onFileAdded?.call(uploaded);
+          if (confirmed == true && mounted) {
+            // Upload via ExaminationService / PatientMediaService
+            final uploaded = await _mediaService.upload(
+              widget.patientId,
+              bytes: bytes,
+              filename: file.name,
+              category: 'examination',
+              title: titleController.text.trim(),
+            );
+
+            setState(() {
+              _files.add(uploaded);
+            });
+            widget.onFileAdded?.call(uploaded);
+          }
+        } finally {
+          titleController.dispose();
         }
       }
     } catch (e) {

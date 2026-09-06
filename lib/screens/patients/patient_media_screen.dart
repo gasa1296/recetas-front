@@ -31,7 +31,16 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   List<Patient> _patients = [];
   Patient? _selectedPatient;
   bool _loadingPatients = true;
+  static const int _maxCachedThumbnails = 30;
   final Map<int, Uint8List> _thumbnailCache = {};
+  final Map<int, Future<Uint8List?>> _thumbnailFutures = {};
+
+  @override
+  void dispose() {
+    _thumbnailCache.clear();
+    _thumbnailFutures.clear();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -145,6 +154,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
     if (confirmed == true && mounted) {
       await context.read<PatientMediaProvider>().removeMedia(media.id);
       _thumbnailCache.remove(media.id);
+      _thumbnailFutures.remove(media.id);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Archivo clínico eliminado.')),
@@ -153,18 +163,25 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
     }
   }
 
-  Future<Uint8List?> _getThumbnailBytes(PatientMedia media) async {
-    if (!media.isImage || _selectedPatient == null) return null;
+  Future<Uint8List?> _getThumbnailBytes(PatientMedia media) {
+    if (!media.isImage || _selectedPatient == null) return Future.value(null);
     if (_thumbnailCache.containsKey(media.id)) {
-      return _thumbnailCache[media.id];
+      return Future.value(_thumbnailCache[media.id]);
     }
-    try {
-      final bytes = await _mediaService.downloadBytes(_selectedPatient!.id!, media.id);
-      _thumbnailCache[media.id] = bytes;
-      return bytes;
-    } catch (_) {
-      return null;
-    }
+    return _thumbnailFutures.putIfAbsent(media.id, () async {
+      try {
+        final bytes = await _mediaService.downloadBytes(_selectedPatient!.id!, media.id);
+        if (_thumbnailCache.length >= _maxCachedThumbnails) {
+          _thumbnailCache.remove(_thumbnailCache.keys.first);
+        }
+        _thumbnailCache[media.id] = bytes;
+        return bytes;
+      } catch (_) {
+        return null;
+      } finally {
+        _thumbnailFutures.remove(media.id);
+      }
+    });
   }
 
   Color _getCategoryBadgeColor(String category) {
@@ -372,6 +389,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                                 setState(() {
                                   _selectedPatient = p;
                                   _thumbnailCache.clear();
+                                  _thumbnailFutures.clear();
                                 });
                                 provider.setPatient(p.id!);
                               }

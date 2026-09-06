@@ -4,6 +4,7 @@ import '../config/theme.dart';
 import '../models/appointment.dart';
 import '../models/patient.dart';
 import '../models/room.dart';
+import '../services/api_service.dart';
 import '../services/patient_service.dart';
 import '../services/room_service.dart';
 import 'api_error_banner.dart';
@@ -14,6 +15,7 @@ class AppointmentFormDialog extends StatefulWidget {
   final int? initialPatientId;
   final List<Patient>? initialPatients;
   final List<Room>? initialRooms;
+  final Future<void> Function(Appointment appointment)? onSave;
 
   const AppointmentFormDialog({
     super.key,
@@ -22,6 +24,7 @@ class AppointmentFormDialog extends StatefulWidget {
     this.initialPatientId,
     this.initialPatients,
     this.initialRooms,
+    this.onSave,
   });
 
   @override
@@ -37,6 +40,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
   List<Room> _rooms = [];
   bool _loadingData = true;
   String _errorMessage = '';
+  Map<String, List<String>> _fieldErrors = {};
 
   int? _patientId;
   int? _roomId;
@@ -47,6 +51,13 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
   final _notesController = TextEditingController();
   String _reminderChannel = 'email';
   bool _reminderEnabled = true;
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    _notesController.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -78,6 +89,18 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
   }
 
   Future<void> _loadPrerequisites() async {
+    if (widget.initialPatients != null && widget.initialRooms != null) {
+      setState(() {
+        _patients = widget.initialPatients!;
+        _rooms = widget.initialRooms!;
+        if (_rooms.isNotEmpty && _roomId == null) {
+          _roomId = _rooms.first.id;
+        }
+        _loadingData = false;
+      });
+      return;
+    }
+
     try {
       final patientsPaged = await _patientService.list();
       final roomsList = await _roomService.list();
@@ -85,9 +108,6 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
         setState(() {
           _patients = patientsPaged.items;
           _rooms = roomsList;
-          if (_patients.isNotEmpty && _patientId == null) {
-            _patientId = _patients.first.id;
-          }
           if (_rooms.isNotEmpty && _roomId == null) {
             _roomId = _rooms.first.id;
           }
@@ -287,11 +307,17 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                         // Motivo
                         TextFormField(
                           controller: _reasonController,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Motivo de consulta',
                             hintText: 'Ej: Evaluación periódica, dolor lumbar...',
-                            prefixIcon: Icon(Icons.medical_services_outlined),
+                            prefixIcon: const Icon(Icons.medical_services_outlined),
+                            errorText: _fieldErrors['reason']?.first,
                           ),
+                          onChanged: (val) {
+                            if (_fieldErrors.containsKey('reason')) {
+                              setState(() => _fieldErrors.remove('reason'));
+                            }
+                          },
                         ),
                         const SizedBox(height: 14),
                         // Notas
@@ -324,7 +350,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                               child: const Text('Cancelar'),
                             ),
                             ElevatedButton.icon(
-                              onPressed: () {
+                              onPressed: () async {
                                 if (_formKey.currentState?.validate() == true) {
                                   final appointmentData = Appointment(
                                     id: widget.appointment?.id,
@@ -338,11 +364,29 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                                     reminderEnabled: _reminderEnabled,
                                     status: widget.appointment?.status ?? 'scheduled',
                                   );
-                                  Navigator.pop(context, appointmentData);
+                                  if (widget.onSave != null) {
+                                    try {
+                                      await widget.onSave!(appointmentData);
+                                      if (context.mounted) Navigator.pop(context, appointmentData);
+                                    } on ApiException catch (e) {
+                                      if (context.mounted) {
+                                        setState(() {
+                                          _errorMessage = e.message;
+                                          _fieldErrors = e.fieldErrors;
+                                        });
+                                      }
+                                    } catch (e) {
+                                      if (mounted) {
+                                        setState(() => _errorMessage = e.toString());
+                                      }
+                                    }
+                                  } else {
+                                    Navigator.pop(context, appointmentData);
+                                  }
                                 }
                               },
                               icon: const Icon(Icons.check, size: 18),
-                              label: Text(isEditing ? 'Guardar Cambios' : 'Agendar Cita'),
+                              label: Text(widget.onSave != null ? 'Guardar Cita' : (isEditing ? 'Guardar Cambios' : 'Agendar Cita')),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppTheme.brandPrimary,
                                 foregroundColor: Colors.white,

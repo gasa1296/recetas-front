@@ -48,6 +48,13 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
   final _descriptionController = TextEditingController();
   String _errorMessage = '';
 
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
   Future<void> _pickFile() async {
     try {
       final file = await FilePicker.pickFile(

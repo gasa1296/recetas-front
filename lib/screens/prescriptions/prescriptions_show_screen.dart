@@ -49,12 +49,14 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     });
     try {
       final p = await context.read<PrescriptionsProvider>().loadPrescription(widget.id);
+      if (!mounted) return;
       setState(() {
         _prescription = p;
         _loading = false;
       });
       _loadAppointments();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _loading = false;
@@ -145,53 +147,57 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     if (_prescription == null) return;
 
     final nameController = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Guardar como plantilla'),
-        content: TextField(
-          controller: nameController,
-          autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Nombre de la plantilla',
-            hintText: 'Ej: Control mensual',
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Guardar como plantilla'),
+          content: TextField(
+            controller: nameController,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: 'Nombre de la plantilla',
+              hintText: 'Ej: Control mensual',
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Guardar'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Guardar'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true && mounted) {
-      final p = _prescription!;
-      final template = PrescriptionTemplate(
-        name: nameController.text.isNotEmpty ? nameController.text : 'Plantilla de receta #${p.id}',
-        medicaments: p.medicaments,
       );
 
-      try {
-        await context.read<TemplatesProvider>().saveTemplate(null, template);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Plantilla guardada correctamente')),
-          );
-        }
-      } catch (e) {
-        log(e.toString(), name: 'PrescriptionsShowScreen._saveAsTemplate', error: e);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error al guardar plantilla: $e')),
-          );
+      if (confirmed == true && mounted) {
+        final p = _prescription!;
+        final template = PrescriptionTemplate(
+          name: nameController.text.isNotEmpty ? nameController.text : 'Plantilla de receta #${p.id}',
+          medicaments: p.medicaments,
+        );
+
+        try {
+          await context.read<TemplatesProvider>().saveTemplate(null, template);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Plantilla guardada correctamente')),
+            );
+          }
+        } catch (e) {
+          log(e.toString(), name: 'PrescriptionsShowScreen._saveAsTemplate', error: e);
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Error al guardar plantilla: $e')),
+            );
+          }
         }
       }
+    } finally {
+      nameController.dispose();
     }
   }
 

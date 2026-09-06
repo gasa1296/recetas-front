@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,10 @@ class ApiService {
   static final ApiService _instance = ApiService._internal();
   factory ApiService() => _instance;
   ApiService._internal();
+
+  final http.Client _client = http.Client();
+  static final StreamController<void> _unauthorizedController = StreamController<void>.broadcast();
+  static Stream<void> get onUnauthorized => _unauthorizedController.stream;
 
   String? _token;
 
@@ -39,6 +44,28 @@ class ApiService {
     return headers;
   }
 
+  Map<String, String> get _sanitizedHeaders {
+    final sanitized = Map<String, String>.from(_headers);
+    if (sanitized.containsKey('Authorization')) {
+      sanitized['Authorization'] = 'Bearer [REDACTED]';
+    }
+    return sanitized;
+  }
+
+  String _sanitizeBody(dynamic body) {
+    if (body == null) return '';
+    if (body is Map<String, dynamic>) {
+      final copy = Map<String, dynamic>.from(body);
+      for (final key in ['password', 'password_confirmation', 'signature', 'saved_signature']) {
+        if (copy.containsKey(key)) {
+          copy[key] = '[REDACTED]';
+        }
+      }
+      return json.encode(copy);
+    }
+    return json.encode(body);
+  }
+
   Uri _uri(String path, [Map<String, String>? queryParams]) {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path');
     if (queryParams != null && queryParams.isNotEmpty) {
@@ -52,12 +79,11 @@ class ApiService {
       final uri = _uri(path, queryParams);
       if (kDebugMode) {
         debugPrint('ApiService GET -> $uri');
-        debugPrint('Headers: $_headers');
+        debugPrint('Headers: $_sanitizedHeaders');
       }
-      final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
+      final response = await _client.get(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService GET <- ${response.statusCode} $uri');
-        debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
     } catch (e, st) {
@@ -75,13 +101,12 @@ class ApiService {
       final bodyJson = json.encode(body);
       if (kDebugMode) {
         debugPrint('ApiService POST -> $uri');
-        debugPrint('Headers: $_headers');
-        debugPrint('Request body: $bodyJson');
+        debugPrint('Headers: $_sanitizedHeaders');
+        debugPrint('Request body: ${_sanitizeBody(body)}');
       }
-      final response = await http.post(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
+      final response = await _client.post(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService POST <- ${response.statusCode} $uri');
-        debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
     } catch (e, st) {
@@ -99,13 +124,12 @@ class ApiService {
       final bodyJson = json.encode(body);
       if (kDebugMode) {
         debugPrint('ApiService PUT -> $uri');
-        debugPrint('Headers: $_headers');
-        debugPrint('Request body: $bodyJson');
+        debugPrint('Headers: $_sanitizedHeaders');
+        debugPrint('Request body: ${_sanitizeBody(body)}');
       }
-      final response = await http.put(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
+      final response = await _client.put(uri, headers: _headers, body: bodyJson).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService PUT <- ${response.statusCode} $uri');
-        debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
     } catch (e, st) {
@@ -122,12 +146,11 @@ class ApiService {
       final uri = _uri(path);
       if (kDebugMode) {
         debugPrint('ApiService DELETE -> $uri');
-        debugPrint('Headers: $_headers');
+        debugPrint('Headers: $_sanitizedHeaders');
       }
-      final response = await http.delete(uri, headers: _headers).timeout(ApiConfig.timeout);
+      final response = await _client.delete(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService DELETE <- ${response.statusCode} $uri');
-        debugPrint('Response body: ${response.body}');
       }
       return _handleResponse(response);
     } catch (e, st) {
@@ -144,12 +167,11 @@ class ApiService {
       final uri = _uri(path);
       if (kDebugMode) {
         debugPrint('ApiService GET_RAW -> $uri');
-        debugPrint('Headers: $_headers');
+        debugPrint('Headers: $_sanitizedHeaders');
       }
-      final response = await http.get(uri, headers: _headers).timeout(ApiConfig.timeout);
+      final response = await _client.get(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService GET_RAW <- ${response.statusCode} $uri');
-        debugPrint('Response body: ${response.body}');
       }
       return response;
     } catch (e, st) {
@@ -200,7 +222,7 @@ class ApiService {
         ),
       );
 
-      final streamed = await request.send().timeout(ApiConfig.timeout);
+      final streamed = await _client.send(request).timeout(ApiConfig.timeout);
       final response = await http.Response.fromStream(streamed);
       return _handleResponse(response);
     } catch (e, st) {
@@ -219,6 +241,7 @@ class ApiService {
         prefs.remove('auth_token');
         prefs.remove('auth_user');
       });
+      _unauthorizedController.add(null);
       throw ApiException('Sesión expirada', statusCode: 401);
     }
 

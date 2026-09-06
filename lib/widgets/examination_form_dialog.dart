@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../config/theme.dart';
 import '../models/examination.dart';
+import '../services/api_service.dart';
 import 'api_error_banner.dart';
 
 class ExaminationFormData {
@@ -30,10 +31,12 @@ class ExaminationFormData {
 
 class ExaminationFormDialog extends StatefulWidget {
   final Examination? examination;
+  final Future<void> Function(ExaminationFormData formData)? onSave;
 
   const ExaminationFormDialog({
     super.key,
     this.examination,
+    this.onSave,
   });
 
   @override
@@ -55,6 +58,7 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
   int? _fileSize;
   bool _isPdf = false;
   String _errorMessage = '';
+  Map<String, List<String>> _fieldErrors = {};
 
   @override
   void initState() {
@@ -164,11 +168,17 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                   // Nombre del examen
                   TextFormField(
                     controller: _nameController,
-                    decoration: const InputDecoration(
+                    decoration: InputDecoration(
                       labelText: 'Nombre del Estudio o Examen *',
                       hintText: 'Ej: Perfil 20, Biometría Hemática, Urocultivo...',
-                      prefixIcon: Icon(Icons.assignment_outlined),
+                      prefixIcon: const Icon(Icons.assignment_outlined),
+                      errorText: _fieldErrors['name']?.first,
                     ),
+                    onChanged: (val) {
+                      if (_fieldErrors.containsKey('name')) {
+                        setState(() => _fieldErrors.remove('name'));
+                      }
+                    },
                     validator: (val) => val == null || val.trim().isEmpty ? 'Ingrese el nombre del examen' : null,
                   ),
                   const SizedBox(height: 14),
@@ -229,11 +239,17 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
 
                       final labField = TextFormField(
                         controller: _labController,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Laboratorio o Centro',
                           hintText: 'Ej: Laboratorio Pasteur',
-                          prefixIcon: Icon(Icons.business_outlined),
+                          prefixIcon: const Icon(Icons.business_outlined),
+                          errorText: _fieldErrors['laboratory_name']?.first,
                         ),
+                        onChanged: (val) {
+                          if (_fieldErrors.containsKey('laboratory_name')) {
+                            setState(() => _fieldErrors.remove('laboratory_name'));
+                          }
+                        },
                       );
 
                       if (isCompact) {
@@ -373,21 +389,37 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                         child: const Text('Cancelar'),
                       ),
                       ElevatedButton.icon(
-                        onPressed: () {
+                        onPressed: () async {
                           if (_formKey.currentState?.validate() == true) {
-                            Navigator.pop(
-                              context,
-                              ExaminationFormData(
-                                name: _nameController.text.trim(),
-                                type: _type,
-                                examinedAt: _examinedAt,
-                                laboratoryName: _labController.text.trim().isNotEmpty ? _labController.text.trim() : null,
-                                findings: _findingsController.text.trim().isNotEmpty ? _findingsController.text.trim() : null,
-                                status: _status,
-                                fileBytes: _fileBytes,
-                                filename: _filename,
-                              ),
+                            final formData = ExaminationFormData(
+                              name: _nameController.text.trim(),
+                              type: _type,
+                              examinedAt: _examinedAt,
+                              laboratoryName: _labController.text.trim().isNotEmpty ? _labController.text.trim() : null,
+                              findings: _findingsController.text.trim().isNotEmpty ? _findingsController.text.trim() : null,
+                              status: _status,
+                              fileBytes: _fileBytes,
+                              filename: _filename,
                             );
+                            if (widget.onSave != null) {
+                              try {
+                                await widget.onSave!(formData);
+                                if (context.mounted) Navigator.pop(context, formData);
+                              } on ApiException catch (e) {
+                                if (mounted) {
+                                  setState(() {
+                                    _errorMessage = e.message;
+                                    _fieldErrors = e.fieldErrors;
+                                  });
+                                }
+                              } catch (e) {
+                                if (mounted) {
+                                  setState(() => _errorMessage = e.toString());
+                                }
+                              }
+                            } else {
+                              Navigator.pop(context, formData);
+                            }
                           }
                         },
                         icon: Icon(isEditing ? Icons.save : Icons.check, size: 18),

@@ -141,7 +141,7 @@ class _CreaMedAppState extends State<CreaMedApp> {
             GoRoute(
               path: '/prescriptions/:id',
               builder: (context, state) => PrescriptionsShowScreen(
-                id: int.parse(state.pathParameters['id']!),
+                id: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               ),
             ),
             GoRoute(

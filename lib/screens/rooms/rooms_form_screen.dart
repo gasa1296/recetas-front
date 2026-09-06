@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/room.dart';
 import '../../providers/rooms_provider.dart';
+import '../../services/api_service.dart';
 import '../../widgets/phone_list_field.dart';
 import '../../widgets/api_error_banner.dart';
 
@@ -21,6 +22,7 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
   late Room _form;
   bool _loading = false;
   String _error = '';
+  Map<String, List<String>> _fieldErrors = {};
   bool _initialized = false;
 
   @override
@@ -62,6 +64,13 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
     try {
       await context.read<RoomsProvider>().saveRoom(widget.id, _form);
       if (mounted) context.go('/rooms');
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.message;
+          _fieldErrors = e.fieldErrors;
+        });
+      }
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -207,8 +216,16 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           'Nombre del Consultorio / Sala *',
           TextFormField(
             initialValue: _form.name,
-            decoration: const InputDecoration(hintText: 'Ej. Consultorio 104 - Torre Médica A'),
-            onChanged: (v) => _form = _form.copyWith(name: v),
+            decoration: InputDecoration(
+              hintText: 'Ej. Consultorio 104 - Torre Médica A',
+              errorText: _fieldErrors['name']?.firstOrNull,
+            ),
+            onChanged: (v) {
+              _form = _form.copyWith(name: v);
+              if (_fieldErrors.containsKey('name')) {
+                setState(() => _fieldErrors.remove('name'));
+              }
+            },
             validator: (v) => v == null || v.trim().isEmpty ? 'El nombre es obligatorio' : null,
           ),
         );
@@ -217,8 +234,16 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           'Código o Identificación *',
           TextFormField(
             initialValue: _form.identification,
-            decoration: const InputDecoration(hintText: 'Ej. SALA-01 o CONS-104'),
-            onChanged: (v) => _form = _form.copyWith(identification: v),
+            decoration: InputDecoration(
+              hintText: 'Ej. SALA-01 o CONS-104',
+              errorText: _fieldErrors['identification']?.firstOrNull,
+            ),
+            onChanged: (v) {
+              _form = _form.copyWith(identification: v);
+              if (_fieldErrors.containsKey('identification')) {
+                setState(() => _fieldErrors.remove('identification'));
+              }
+            },
             validator: (v) => v == null || v.trim().isEmpty ? 'La identificación es obligatoria' : null,
           ),
         );
@@ -227,8 +252,16 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           'Código Postal',
           TextFormField(
             initialValue: _form.zip,
-            decoration: const InputDecoration(hintText: 'Ej. 1010'),
-            onChanged: (v) => _form = _form.copyWith(zip: v),
+            decoration: InputDecoration(
+              hintText: 'Ej. 1010',
+              errorText: _fieldErrors['zip']?.firstOrNull,
+            ),
+            onChanged: (v) {
+              _form = _form.copyWith(zip: v);
+              if (_fieldErrors.containsKey('zip')) {
+                setState(() => _fieldErrors.remove('zip'));
+              }
+            },
           ),
         );
 
@@ -236,8 +269,16 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           'Dirección Física',
           TextFormField(
             initialValue: _form.address,
-            decoration: const InputDecoration(hintText: 'Ej. Av. Principal, Edif. Centro Clínico, Piso 1'),
-            onChanged: (v) => _form = _form.copyWith(address: v),
+            decoration: InputDecoration(
+              hintText: 'Ej. Av. Principal, Edif. Centro Clínico, Piso 1',
+              errorText: _fieldErrors['address']?.firstOrNull,
+            ),
+            onChanged: (v) {
+              _form = _form.copyWith(address: v);
+              if (_fieldErrors.containsKey('address')) {
+                setState(() => _fieldErrors.remove('address'));
+              }
+            },
           ),
         );
 

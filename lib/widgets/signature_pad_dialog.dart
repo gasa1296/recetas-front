@@ -96,7 +96,9 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
 
     final picture = recorder.endRecording();
     final img = await picture.toImage(width.toInt(), height.toInt());
+    picture.dispose();
     final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
+    img.dispose();
     if (byteData == null) return null;
 
     return base64Encode(byteData.buffer.asUint8List());

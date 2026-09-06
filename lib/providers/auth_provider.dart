@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,25 @@ import '../services/auth_service.dart';
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
   final ApiService _api = ApiService();
+  StreamSubscription<void>? _unauthorizedSubscription;
+
+  AuthProvider() {
+    _unauthorizedSubscription = ApiService.onUnauthorized.listen((_) {
+      _handleUnauthorized();
+    });
+  }
+
+  void _handleUnauthorized() {
+    _token = null;
+    _user = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _unauthorizedSubscription?.cancel();
+    super.dispose();
+  }
 
   String? _token;
   Profile? _user;
@@ -42,7 +62,6 @@ class AuthProvider extends ChangeNotifier {
 
       await _api.setToken(_token);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_token', _token!);
       await prefs.setString('auth_user', json.encode(_user!.toJson()));
     } finally {
       _loading = false;
@@ -61,7 +80,6 @@ class AuthProvider extends ChangeNotifier {
 
       await _api.setToken(_token);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_token', _token!);
       await prefs.setString('auth_user', json.encode(_user!.toJson()));
     } finally {
       _loading = false;
@@ -77,7 +95,6 @@ class AuthProvider extends ChangeNotifier {
       _user = null;
       await _api.setToken(null);
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_token');
       await prefs.remove('auth_user');
       notifyListeners();
     }

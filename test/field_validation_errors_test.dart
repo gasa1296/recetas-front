@@ -5,6 +5,8 @@ import 'package:front/screens/rooms/rooms_form_screen.dart';
 import 'package:front/widgets/appointment_form_dialog.dart';
 import 'package:front/widgets/examination_form_dialog.dart';
 import 'package:front/models/appointment.dart';
+import 'package:front/models/patient.dart';
+import 'package:front/models/room.dart';
 import 'package:front/services/api_service.dart';
 import 'package:front/providers/rooms_provider.dart';
 
@@ -38,6 +40,11 @@ void main() {
   }
 
   testWidgets('RoomsFormScreen displays field validation errors from ApiException and clears on change', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     final mockProvider = MockFailingRoomsProvider({
       'name': ['El nombre del consultorio ya está registrado.'],
       'identification': ['El código de consultorio es inválido.'],
@@ -46,13 +53,16 @@ void main() {
     await tester.pumpWidget(wrapWithScaffold(const RoomsFormScreen(), roomsProvider: mockProvider));
     await tester.pumpAndSettle();
 
-    // Fill valid text in name so client-side validation passes
-    final nameFinder = find.widgetWithText(TextFormField, 'Nombre *');
+    // Fill valid text in name and code so client-side validation passes
+    final nameFinder = find.widgetWithText(TextFormField, 'Ej. Consultorio 104 - Torre Médica A');
+    final codeFinder = find.widgetWithText(TextFormField, 'Ej. SALA-01 o CONS-104');
     await tester.enterText(nameFinder, 'Consultorio 101');
+    await tester.enterText(codeFinder, 'CONS-101');
     await tester.pumpAndSettle();
 
     // Tap submit button
-    final saveButton = find.text('Guardar');
+    final saveButton = find.text('Crear Consultorio');
+    await tester.ensureVisible(saveButton);
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
@@ -70,10 +80,21 @@ void main() {
   });
 
   testWidgets('AppointmentFormDialog displays backend field errors and stays open', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: AppointmentFormDialog(
+            initialPatients: [
+              Patient(id: 1, firstName: 'Juan', lastName: 'Pérez', identification: '12345'),
+            ],
+            initialRooms: [
+              Room(id: 2, name: 'Consultorio 1', identification: 'C-01'),
+            ],
             appointment: Appointment(
               patientId: 1,
               roomId: 2,
@@ -98,6 +119,7 @@ void main() {
 
     // Click Guardar Cita
     final saveButton = find.text('Guardar Cita');
+    await tester.ensureVisible(saveButton);
     await tester.tap(saveButton);
     await tester.pumpAndSettle();
 
@@ -105,7 +127,7 @@ void main() {
     expect(find.text('El motivo de la cita contiene caracteres prohibidos.'), findsOneWidget);
 
     // Edit the reason field -> should clear the error
-    final reasonFinder = find.widgetWithText(TextFormField, 'Motivo de Consulta');
+    final reasonFinder = find.widgetWithText(TextFormField, 'Motivo de consulta');
     await tester.enterText(reasonFinder, 'Consulta de rutina corregida');
     await tester.pumpAndSettle();
 
@@ -113,6 +135,11 @@ void main() {
   });
 
   testWidgets('ExaminationFormDialog displays backend field errors and clears on edit', (tester) async {
+    tester.view.physicalSize = const Size(1200, 1000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -140,6 +167,7 @@ void main() {
 
     // Submit form
     final submitButton = find.text('Registrar Examen');
+    await tester.ensureVisible(submitButton);
     await tester.tap(submitButton);
     await tester.pumpAndSettle();
 

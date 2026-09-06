@@ -222,6 +222,10 @@ class ApiService {
       throw ApiException('Sesión expirada', statusCode: 401);
     }
 
+    if (response.statusCode == 204 || response.body.trim().isEmpty) {
+      return {};
+    }
+
     final body = json.decode(response.body) as Map<String, dynamic>;
 
     if (response.statusCode >= 400) {

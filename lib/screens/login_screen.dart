@@ -41,10 +41,23 @@ class _LoginScreenState extends State<LoginScreen> {
           );
       if (mounted) context.go('/');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  Widget _buildLogo() {
+    return const Center(
+      child: Text(
+        'CreaMed',
+        style: TextStyle(
+          fontSize: 30,
+          fontWeight: FontWeight.bold,
+          color: AppTheme.brandPrimary,
+        ),
+      ),
+    );
   }
 
   @override
@@ -59,39 +72,30 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'CreaMed',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Inicia sesión en tu cuenta',
-                  style: TextStyle(color: AppTheme.brandTextSecondary),
-                ),
-                const SizedBox(height: 24),
                 Container(
-                  padding: const EdgeInsets.all(28),
+                  padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
                     color: AppTheme.brandSurface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: AppTheme.brandBorder),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 12,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
                   ),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        _buildLogo(),
+                        const SizedBox(height: 20),
+                        const Text(
+                          'Iniciar sesión',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: AppTheme.brandPrimary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
                         if (_error.isNotEmpty)
                           ApiErrorBanner(
                             error: _error,
@@ -103,6 +107,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         TextFormField(
+                          key: const ValueKey('email_field'),
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
@@ -115,6 +120,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 4),
                         TextFormField(
+                          key: const ValueKey('password_field'),
                           controller: _passwordController,
                           obscureText: true,
                           validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
@@ -124,6 +130,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         SizedBox(
                           height: 42,
                           child: ElevatedButton(
+                            key: const ValueKey('login_button'),
                             onPressed: _loading ? null : _handleLogin,
                             child: Text(_loading ? 'Ingresando...' : 'Iniciar sesión'),
                           ),

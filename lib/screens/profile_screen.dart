@@ -64,11 +64,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     try {
       await context.read<AuthProvider>().updateProfile(_form.toJson());
-      setState(() => _success = 'Perfil y credenciales actualizadas correctamente');
+      if (mounted) setState(() => _success = 'Perfil y credenciales actualizadas correctamente');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

@@ -335,5 +335,18 @@ void main() {
 
       expect(find.text('El nombre de la plantilla es obligatorio'), findsNothing);
     });
+
+    testWidgets('Case 3D: PrescriptionsForm displays vital signs units of measurement and split pressure fields', (tester) async {
+      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Temperatura (°C)'), findsOneWidget);
+      expect(find.text('Peso (kg)'), findsOneWidget);
+      expect(find.text('Altura (cm)'), findsOneWidget);
+      expect(find.text('Presión sistólica (mmHg)'), findsOneWidget);
+      expect(find.text('Presión diastólica (mmHg)'), findsOneWidget);
+      expect(find.text('Saturación (%)'), findsOneWidget);
+      expect(find.text('PPM (ppm)'), findsOneWidget);
+    });
   });
 }

@@ -27,29 +27,33 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
   void initState() {
     super.initState();
     _form = Room(name: '', identification: '', zip: '', address: '', phone: []);
-    _loadData();
+    _initialized = widget.id == null;
+    if (widget.id != null) {
+      _loadData();
+    }
   }
 
   Future<void> _loadData() async {
-    if (widget.id != null) {
-      setState(() => _loading = true);
-      try {
-        final room = await context.read<RoomsProvider>().loadRoom(widget.id!);
+    setState(() => _loading = true);
+    try {
+      final room = await context.read<RoomsProvider>().loadRoom(widget.id!);
+      if (mounted) {
         setState(() {
           _form = room;
           _initialized = true;
         });
-      } finally {
-        setState(() => _loading = false);
       }
-    } else {
-      setState(() => _initialized = true);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
   Future<void> _handleSubmit() async {
     if (!_formKey.currentState!.validate()) return;
 
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _loading = true;
       _error = '';
@@ -59,9 +63,9 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
       await context.read<RoomsProvider>().saveRoom(widget.id, _form);
       if (mounted) context.go('/rooms');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -172,7 +176,10 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
                     ),
                     const SizedBox(width: 16),
                     OutlinedButton.icon(
-                      onPressed: () => context.go('/rooms'),
+                      onPressed: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        context.go('/rooms');
+                      },
                       icon: const Icon(Icons.arrow_back, size: 16),
                       label: const Text('Volver a la lista'),
                       style: OutlinedButton.styleFrom(
@@ -293,7 +300,10 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
                 TextButton(
-                  onPressed: () => context.go('/rooms'),
+                  onPressed: () {
+                    FocusManager.instance.primaryFocus?.unfocus();
+                    context.go('/rooms');
+                  },
                   child: const Text('Cancelar'),
                 ),
                 const SizedBox(width: 12),

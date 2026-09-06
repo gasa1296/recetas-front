@@ -1,0 +1,3671 @@
+{
+  "info": {
+    "_postman_id": "f6f363ac-d591-49e8-895c-f80d96c47a72",
+    "name": "Recetas API",
+    "description": "Colección Postman para Recetas API. Incluye endpoints médicos autenticados, dispensación de farmacia segura, verificación criptográfica pública y gestión de multimedia/exámenes clínicos. Variables: {{API_URL}}, {{AUTH_TOKEN}}, {{FARMACIA_AUTH_TOKEN}}, {{LOCALE}}",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "53449058",
+    "_collection_link": "https://go.postman.co/collection/53449058-f6f363ac-d591-49e8-895c-f80d96c47a72?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/login",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Inicio de sesión médico o farmacia. Genera token Sanctum bearer y retorna roles del usuario (medic, farmacia, admin). Rate limit: 5 req/min."
+          },
+          "response": []
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Gregory\",\n  \"last_name\": \"House\",\n  \"identification\": \"V-12345678\",\n  \"email\": \"doctor@example.com\",\n  \"password\": \"password123\",\n  \"password_confirmation\": \"password123\",\n  \"phone\": [\"+58 412 1234567\"],\n  \"specialty\": {\n    \"name\": \"Medicina Interna\",\n    \"identification\": {\n      \"medic_society\": \"136550\",\n      \"medic_registration\": \"7580561\"\n    }\n  },\n  \"room\": {\n    \"name\": \"Consultorio 101\",\n    \"identification\": \"J-12345678\",\n    \"zip\": \"1010\",\n    \"address\": \"Av. Principal\",\n    \"phone\": [\"0212-5555555\"]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/auth/register",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "description": "Registro de médico. Soporta saved_signature opcional (cadena Base64 válida de imagen, máx 5MB)."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/auth/logout",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Password",
+      "item": [
+        {
+          "name": "Request Password Reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/password/request",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "password",
+                "request"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"reset-token-here\",\n  \"email\": \"doctor@example.com\",\n  \"password\": \"newpassword123\",\n  \"password_confirmation\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/password/reset",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "password",
+                "reset"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Email Verification",
+      "item": [
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/verification/verify?expires=1717000000&hash=abc123&id=1&signature=xyz789",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "verification",
+                "verify"
+              ],
+              "query": [
+                {
+                  "key": "expires",
+                  "value": "1717000000"
+                },
+                {
+                  "key": "hash",
+                  "value": "abc123"
+                },
+                {
+                  "key": "id",
+                  "value": "1"
+                },
+                {
+                  "key": "signature",
+                  "value": "xyz789"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"doctor@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/verification/resend",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "verification",
+                "resend"
+              ]
+            },
+            "description": "Reenvía el enlace de verificación de correo. Protegido contra enumeración de usuarios (retorna respuesta genérica aunque el correo no exista) y con rate limit de 5 req/min."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Generic Catalogs",
+      "item": [
+        {
+          "name": "List Genders",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/genders",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "genders"
+              ]
+            },
+            "description": "Obtiene el catálogo de géneros del sistema (M: Masculino, F: Femenino, O: Otro)."
+          },
+          "response": []
+        },
+        {
+          "name": "List Prescription Statuses",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescription-status",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-status"
+              ]
+            },
+            "description": "Obtiene el catálogo de estados de recetas médicas (0: borrador, 1: activa, 2: dispensada parcialmente, 3: dispensada totalmente, 4: vencida, 5: anulada)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Show Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/profile",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Juan\",\n  \"last_name\": \"Pérez\",\n  \"phone\": [\n    \"555-1234\",\n    \"555-5678\"\n  ],\n  \"saved_signature\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\",\n  \"password\": \"newpassword123\",\n  \"password_confirmation\": \"newpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/profile",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "Actualiza el perfil del usuario autenticado. Soporta saved_signature (formato Base64 validado con regex y límite de tamaño máx 5MB)."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/profile",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Medicaments",
+      "item": [
+        {
+          "name": "List Medicaments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/medicaments",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "medicaments"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "paracetamol",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Medicament",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/medicaments/:medicament_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "medicaments",
+                ":medicament_id"
+              ],
+              "variable": [
+                {
+                  "key": "medicament_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Patients",
+      "item": [
+        {
+          "name": "List Patients",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Juan",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"María\",\n  \"last_name\": \"García\",\n  \"identification\": \"Hernández\",\n  \"email\": \"maria@example.com\",\n  \"phone\": [\n    \"555-9999\"\n  ],\n  \"gender\": \"F\",\n  \"birth_date\": \"1990-05-15\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"María\",\n  \"last_name\": \"García\",\n  \"identification\": \"López\",\n  \"email\": \"maria.nueva@example.com\",\n  \"phone\": [\n    \"555-9999\",\n    \"555-8888\"\n  ],\n  \"gender\": \"F\",\n  \"birth_date\": \"1990-05-15\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prescriptions",
+      "item": [
+        {
+          "name": "List Prescriptions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "diagnóstico",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Prescription",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Prescription",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temp\": 36.5,\n  \"weight\": 70.5,\n  \"height\": 1.75,\n  \"pressure\": 120,\n  \"saturation\": 98,\n  \"ppm\": 72,\n  \"allergy\": \"Penicilina\",\n  \"diagnostic\": \"Infección respiratoria\",\n  \"diet\": \"Líquida\",\n  \"comments\": \"Tomar después de comer\",\n  \"medicaments\": [\n    {\n      \"id\": 1,\n      \"dosage\": \"500 mg\",\n      \"frequency\": \"Cada 8 horas\",\n      \"duration\": \"7 días\",\n      \"medicament_quantity\": 21,\n      \"recommended_brand\": \"Atamel\"\n    }\n  ],\n  \"room_id\": 1,\n  \"patient_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/prescriptions",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Prescription",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"temp\": 37.0,\n  \"weight\": 71.0,\n  \"height\": 1.75,\n  \"pressure\": 118,\n  \"saturation\": 99,\n  \"ppm\": 70,\n  \"allergy\": \"Penicilina\",\n  \"diagnostic\": \"Infección respiratoria - mejora\",\n  \"diet\": \"Normal\",\n  \"comments\": \"Reducir dosis\",\n  \"medicaments\": [\n    {\n      \"id\": 1,\n      \"dosage\": \"250 mg\",\n      \"frequency\": \"Cada 12 horas\",\n      \"duration\": \"5 días\",\n      \"medicament_quantity\": 10,\n      \"recommended_brand\": \"Atamel\"\n    }\n  ],\n  \"room_id\": 1,\n  \"patient_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Prescription",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Finish Prescription (Emitir y Firmar)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signature\": \"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==\",\n  \"save_signature\": false\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id/finish",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id",
+                "finish"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Null Prescription (Anular Receta)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id/null",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id",
+                "null"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Resend Prescription Notification",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id/resend",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id",
+                "resend"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Reenvía la notificación por correo electrónico con el PDF firmado de la receta médica al paciente. Requiere que la receta esté en estado activo (1) y que el paciente tenga correo registrado."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Prescription File (PDF)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id/file",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id",
+                "file"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Descarga o visualización directa del PDF firmado/no firmado de la receta. Soporta tanto GET como POST."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Prescription File (PDF - POST)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescriptions/:prescription_id/file",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescriptions",
+                ":prescription_id",
+                "file"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Alternativa POST para descarga o visualización del PDF firmado/no firmado de la receta."
+          },
+          "response": []
+        },
+        {
+          "name": "Public Show Prescription Web View (Portal Oficial de Validación)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "text/html"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/public/prescriptions/:prescription_hash",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "public",
+                "prescriptions",
+                ":prescription_hash"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_hash",
+                  "value": "hash_criptografico_receta",
+                  "description": "Hash criptográfico SHA-256 de la receta. Por seguridad, no se admiten IDs numéricos directos."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Public Show Prescription PDF (Descarga Directa PDF)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/public/prescriptions/:prescription_hash?format=pdf",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "public",
+                "prescriptions",
+                ":prescription_hash"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "pdf"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "prescription_hash",
+                  "value": "hash_criptografico_receta",
+                  "description": "Hash criptográfico SHA-256 de la receta. Por seguridad, no se admiten IDs numéricos directos."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Public Show Prescription JSON (Verificación)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/public/prescriptions/:prescription_hash?format=json",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "public",
+                "prescriptions",
+                ":prescription_hash"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "json"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "prescription_hash",
+                  "value": "hash_criptografico_receta",
+                  "description": "Hash criptográfico SHA-256 de la receta. Por seguridad, no se admiten IDs numéricos directos."
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Dispense Prescription (Farmacia / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"full\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/public/prescriptions/:prescription_hash/dispense",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "public",
+                "prescriptions",
+                ":prescription_hash",
+                "dispense"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_hash",
+                  "value": "hash_criptografico_receta",
+                  "description": "Hash criptográfico único de la receta (64 caracteres hexadecimales). El bypass por ID numérico fue deshabilitado por seguridad."
+                }
+              ]
+            },
+            "description": "Dispensar medicamentos de una receta médica activa. Requiere autenticación con rol \"farmacia\" o \"admin\". Registra trazabilidad de auditoría (dispensed_by_id, dispensed_at). Solo admite recetas vigentes mediante su hash criptográfico.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{FARMACIA_AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Rooms",
+      "item": [
+        {
+          "name": "List Rooms",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/rooms",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "rooms"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Room",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/rooms/:room_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "rooms",
+                ":room_id"
+              ],
+              "variable": [
+                {
+                  "key": "room_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Room",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Consultorio 101\",\n  \"zip\": \"12345\",\n  \"street\": \"Av. Principal 123\",\n  \"colony\": \"Centro\",\n  \"state\": \"CDMX\",\n  \"delegation\": \"Cuauhtémoc\",\n  \"n_exterior\": \"123\",\n  \"n_interior\": \"A\",\n  \"address\": \"Av. Principal 123, Centro, CDMX\",\n  \"phone\": [\n    \"555-1111\",\n    \"555-2222\"\n  ],\n  \"fav\": true,\n  \"auto_email\": true,\n  \"auto_whatsapp\": false,\n  \"identification\": \"J-12345678\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/rooms",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "rooms"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Room",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Consultorio 102\",\n  \"zip\": \"12345\",\n  \"street\": \"Av. Principal 456\",\n  \"colony\": \"Centro\",\n  \"state\": \"CDMX\",\n  \"delegation\": \"Cuauhtémoc\",\n  \"n_exterior\": \"456\",\n  \"n_interior\": \"B\",\n  \"address\": \"Av. Principal 456, Centro, CDMX\",\n  \"phone\": [\n    \"555-3333\"\n  ],\n  \"fav\": false,\n  \"auto_email\": true,\n  \"auto_whatsapp\": true,\n  \"identification\": \"J-12345678\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/rooms/:room_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "rooms",
+                ":room_id"
+              ],
+              "variable": [
+                {
+                  "key": "room_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Room",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/rooms/:room_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "rooms",
+                ":room_id"
+              ],
+              "variable": [
+                {
+                  "key": "room_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Prescription Templates",
+      "item": [
+        {
+          "name": "List Prescription Templates",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescription-templates",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-templates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Prescription Template",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescription-templates/:prescription_template_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-templates",
+                ":prescription_template_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_template_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Prescription Template",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gripa común\",\n  \"medicaments\": [\n    {\n      \"id\": 1,\n      \"dosage\": \"1 tableta\",\n      \"frequency\": \"Cada 8 horas\",\n      \"duration\": \"7 días\",\n      \"medicament_quantity\": 21,\n      \"recommended_brand\": null\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/prescription-templates",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-templates"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Prescription Template",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Gripa común v2\",\n  \"medicaments\": [\n    {\n      \"id\": 1,\n      \"dosage\": \"2 tabletas\",\n      \"frequency\": \"Cada 12 horas\",\n      \"duration\": \"5 días\",\n      \"medicament_quantity\": 10,\n      \"recommended_brand\": \"Marca X\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/prescription-templates/:prescription_template_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-templates",
+                ":prescription_template_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_template_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Prescription Template",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/prescription-templates/:prescription_template_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "prescription-templates",
+                ":prescription_template_id"
+              ],
+              "variable": [
+                {
+                  "key": "prescription_template_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "List Appointments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/appointments?from=&to=&status=&patient_id=&search=&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "patient_id",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Appointment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": 1,\n  \"room_id\": 1,\n  \"specialty_id\": 1,\n  \"starts_at\": \"2026-09-10 09:00:00\",\n  \"ends_at\": \"2026-09-10 09:30:00\",\n  \"reason\": \"Consulta de control general\",\n  \"notes\": \"Revisar signos y evolución\",\n  \"reminder_channel\": \"email\",\n  \"reminder_enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/appointments",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments"
+              ]
+            },
+            "description": "Crea una cita médica. Valida estrictamente que room_id y specialty_id pertenezcan al médico autenticado para evitar referencias cruzadas no autorizadas."
+          },
+          "response": []
+        },
+        {
+          "name": "Show Appointment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/appointments/:appointment_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments",
+                ":appointment_id"
+              ],
+              "variable": [
+                {
+                  "key": "appointment_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Appointment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patient_id\": 1,\n  \"room_id\": 1,\n  \"specialty_id\": 1,\n  \"starts_at\": \"2026-09-10 10:00:00\",\n  \"ends_at\": \"2026-09-10 10:30:00\",\n  \"reason\": \"Reprogramada\",\n  \"notes\": \"Cambio de hora solicitado\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/appointments/:appointment_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments",
+                ":appointment_id"
+              ],
+              "variable": [
+                {
+                  "key": "appointment_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Actualiza una cita médica. Valida pertenencia de room_id y specialty_id al médico autenticado."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Appointment Status",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_consultation\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/appointments/:appointment_id/status",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments",
+                ":appointment_id",
+                "status"
+              ],
+              "variable": [
+                {
+                  "key": "appointment_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Appointment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/appointments/:appointment_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "appointments",
+                ":appointment_id"
+              ],
+              "variable": [
+                {
+                  "key": "appointment_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Patient Media",
+      "item": [
+        {
+          "name": "List Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media?category=&evolution_stage=&search=&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": ""
+                },
+                {
+                  "key": "evolution_stage",
+                  "value": ""
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "category",
+                  "value": "rx",
+                  "type": "text"
+                },
+                {
+                  "key": "title",
+                  "value": "RX de Tórax PA",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Evaluación pulmonar de control",
+                  "type": "text"
+                },
+                {
+                  "key": "evolution_stage",
+                  "value": "before_treatment",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media/:media_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media",
+                ":media_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "media_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stream Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media/:media_id/stream",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media",
+                ":media_id",
+                "stream"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "media_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Download Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media/:media_id/download",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media",
+                ":media_id",
+                "download"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "media_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"skin_lesion\",\n  \"title\": \"Lesión cutánea día 14\",\n  \"description\": \"Notable mejoría con reducción del eritema\",\n  \"evolution_stage\": \"after_treatment\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media/:media_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media",
+                ":media_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "media_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Patient Media",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/media/:media_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "media",
+                ":media_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "media_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Examinations",
+      "item": [
+        {
+          "name": "List Patient Examinations",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations?type=laboratory&status=completed&search=&page=1",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations"
+              ],
+              "query": [
+                {
+                  "key": "type",
+                  "value": "laboratory"
+                },
+                {
+                  "key": "status",
+                  "value": "completed"
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Examination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "name",
+                  "value": "Perfil 20 Completo",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "laboratory",
+                  "type": "text"
+                },
+                {
+                  "key": "examined_at",
+                  "value": "2026-09-02",
+                  "type": "text"
+                },
+                {
+                  "key": "laboratory_name",
+                  "value": "Laboratorio Clínico Central",
+                  "type": "text"
+                },
+                {
+                  "key": "findings",
+                  "value": "Glicemia basal: 94 mg/dL. Colesterol total: 190 mg/dL.",
+                  "type": "text"
+                },
+                {
+                  "key": "status",
+                  "value": "completed",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Show Examination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations/:examination_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations",
+                ":examination_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "examination_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Examination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Perfil 20 Revisado\",\n  \"type\": \"laboratory\",\n  \"status\": \"reviewed\",\n  \"findings\": \"Resultados revisados en consulta médica. Indicadores estables.\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations/:examination_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations",
+                ":examination_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "examination_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Examination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations/:examination_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations",
+                ":examination_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "examination_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Examination File",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "title",
+                  "value": "Anexo reporte bioanalista",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Segunda página escaneada",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations/:examination_id/files",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations",
+                ":examination_id",
+                "files"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "examination_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Examination File",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/patients/:patient_id/examinations/:examination_id/files/:file_id",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "patients",
+                ":patient_id",
+                "examinations",
+                ":examination_id",
+                "files",
+                ":file_id"
+              ],
+              "variable": [
+                {
+                  "key": "patient_id",
+                  "value": "1"
+                },
+                {
+                  "key": "examination_id",
+                  "value": "1"
+                },
+                {
+                  "key": "file_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Specialty",
+      "item": [
+        {
+          "name": "Show Specialty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/specialty",
+              "host": [
+                "{{API_URL}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Specialty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cardiología\",\n  \"identification\": \"CAR-001\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/specialty",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "specialty"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Specialty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cardiología Intervencionista\",\n  \"identification\": \"CAR-002\"\n}"
+            },
+            "url": {
+              "raw": "{{API_URL}}/specialty",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "specialty"
+              ]
+            },
+            "description": "Actualiza la especialidad del médico autenticado (asociación 1:1). No requiere specialty_id en la ruta."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Statistics",
+      "item": [
+        {
+          "name": "Overview Statistics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/overview?from=&to=&room_id=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "",
+                  "description": "YYYY-MM-DD"
+                },
+                {
+                  "key": "to",
+                  "value": "",
+                  "description": "YYYY-MM-DD"
+                },
+                {
+                  "key": "room_id",
+                  "value": "",
+                  "description": "Room ID"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistics by Medicament",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/by-medicament?limit=10&from=&to=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "by-medicament"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistics by Brand",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/by-brand?limit=10&from=&to=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "by-brand"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistics by Laboratory",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/by-laboratory?limit=10&from=&to=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "by-laboratory"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Statistics by Patient",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/by-patient?limit=10&from=&to=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "by-patient"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Prescription Timeline",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/statistics/timeline?from=&to=",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "statistics",
+                "timeline"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Laboratories and Brands",
+      "item": [
+        {
+          "name": "List Laboratories",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/laboratories",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "laboratories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Brands",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AUTH_TOKEN}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "{{LOCALE}}"
+              }
+            ],
+            "url": {
+              "raw": "{{API_URL}}/brands",
+              "host": [
+                "{{API_URL}}"
+              ],
+              "path": [
+                "brands"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "API_URL",
+      "value": "http://localhost:8000/api"
+    },
+    {
+      "key": "AUTH_TOKEN",
+      "value": ""
+    },
+    {
+      "key": "LOCALE",
+      "value": "es"
+    },
+    {
+      "key": "FARMACIA_AUTH_TOKEN",
+      "value": "",
+      "type": "string",
+      "description": "Token Sanctum de un usuario con rol \"farmacia\" o \"admin\" para dispensar medicamentos."
+    }
+  ]
+}

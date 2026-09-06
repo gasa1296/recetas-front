@@ -20,21 +20,37 @@ import 'screens/patients/patient_examinations_screen.dart';
 import 'screens/statistics/prescription_statistics_screen.dart';
 import 'widgets/app_layout.dart';
 
-class CreaMedApp extends StatelessWidget {
+class CreaMedApp extends StatefulWidget {
   const CreaMedApp({super.key});
+
+  @override
+  State<CreaMedApp> createState() => _CreaMedAppState();
+}
+
+class _CreaMedAppState extends State<CreaMedApp> {
+  static final _rootNavigatorKey = GlobalKey<NavigatorState>();
+  static final _shellNavigatorKey = GlobalKey<NavigatorState>();
+  late final GoRouter _router;
+
+  @override
+  void initState() {
+    super.initState();
+    _router = _buildRouter();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
       title: 'CreaMed',
       theme: AppTheme.lightTheme,
-      routerConfig: _router(context),
+      routerConfig: _router,
       debugShowCheckedModeBanner: false,
     );
   }
 
-  GoRouter _router(BuildContext context) {
+  GoRouter _buildRouter() {
     return GoRouter(
+      navigatorKey: _rootNavigatorKey,
       initialLocation: '/',
       refreshListenable: context.read<AuthProvider>(),
       redirect: (context, state) {
@@ -57,6 +73,7 @@ class CreaMedApp extends StatelessWidget {
           builder: (context, state) => const RegisterScreen(),
         ),
         ShellRoute(
+          navigatorKey: _shellNavigatorKey,
           builder: (context, state, child) => AppLayout(child: child),
           routes: [
             GoRoute(

@@ -86,9 +86,9 @@ class _TemplatesFormScreenState extends State<TemplatesFormScreen> {
       await context.read<TemplatesProvider>().saveTemplate(widget.id, _form);
       if (mounted && context.mounted) context.go('/templates');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

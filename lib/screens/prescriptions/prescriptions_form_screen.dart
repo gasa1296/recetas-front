@@ -42,6 +42,8 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   final _lastNameController = TextEditingController();
   final _emailController = TextEditingController();
   final _birthDateController = TextEditingController();
+  final _systolicController = TextEditingController();
+  final _diastolicController = TextEditingController();
   late Prescription _form;
   late Patient _patientForm;
   List<Room> _rooms = [];
@@ -71,6 +73,8 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _lastNameController.dispose();
     _emailController.dispose();
     _birthDateController.dispose();
+    _systolicController.dispose();
+    _diastolicController.dispose();
     super.dispose();
   }
 
@@ -80,6 +84,27 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _lastNameController.text = patient.lastName;
     _emailController.text = patient.email;
     _birthDateController.text = patient.birthDate ?? '';
+  }
+
+  void _setPressure(String? pressure) {
+    if (pressure != null && pressure.trim().isNotEmpty) {
+      final parts = pressure.split('/');
+      _systolicController.text = parts[0].trim();
+      if (parts.length > 1) {
+        _diastolicController.text = parts[1].trim();
+      } else {
+        _diastolicController.text = '';
+      }
+    } else {
+      _systolicController.text = '';
+      _diastolicController.text = '';
+    }
+  }
+
+  void _updatePressure() {
+    final sys = _systolicController.text.trim();
+    final dia = _diastolicController.text.trim();
+    _form = _form.copyWith(pressure: (sys.isEmpty && dia.isEmpty) ? '' : '$sys/$dia');
   }
 
   Future<void> _pickBirthDate() async {
@@ -125,6 +150,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       if (widget.id != null && mounted) {
         final prescription = await context.read<PrescriptionsProvider>().loadPrescription(widget.id!);
         _form = prescription;
+        _setPressure(prescription.pressure);
         if (prescription.patient != null) {
           _setPatientForm(prescription.patient!);
         }
@@ -271,15 +297,22 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         await svc.update(_patientForm.id!, _patientForm);
       }
 
-      final prescription = _form.copyWith(patientId: patientId);
+      final sys = _systolicController.text.trim();
+      final dia = _diastolicController.text.trim();
+      final pressure = (sys.isEmpty && dia.isEmpty) ? '' : '$sys/$dia';
+
+      final prescription = _form.copyWith(
+        patientId: patientId,
+        pressure: pressure,
+      );
       if (!mounted) return;
       final result = await context.read<PrescriptionsProvider>().savePrescription(widget.id, prescription);
 
       if (mounted && context.mounted) context.go('/prescriptions/${result.id}');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -763,12 +796,13 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               spacing: 16,
               runSpacing: 16,
               children: [
-                _vitalField('Temperatura', _form.temp, (v) => _form = _form.copyWith(temp: v), width: fieldWidth),
-                _vitalField('Peso', _form.weight, (v) => _form = _form.copyWith(weight: v), width: fieldWidth),
-                _vitalField('Altura', _form.height, (v) => _form = _form.copyWith(height: v), width: fieldWidth),
-                _vitalField('Presión', _form.pressure, (v) => _form = _form.copyWith(pressure: v), width: fieldWidth),
-                _vitalField('Saturación', _form.saturation, (v) => _form = _form.copyWith(saturation: v), width: fieldWidth),
-                _vitalField('PPM', _form.ppm, (v) => _form = _form.copyWith(ppm: v), width: fieldWidth),
+                _vitalField('Temperatura', _form.temp, (v) => _form = _form.copyWith(temp: v), unit: '°C', width: fieldWidth),
+                _vitalField('Peso', _form.weight, (v) => _form = _form.copyWith(weight: v), unit: 'kg', width: fieldWidth),
+                _vitalField('Altura', _form.height, (v) => _form = _form.copyWith(height: v), unit: 'cm', width: fieldWidth),
+                _vitalField('Presión sistólica', null, (_) => _updatePressure(), controller: _systolicController, unit: 'mmHg', width: fieldWidth),
+                _vitalField('Presión diastólica', null, (_) => _updatePressure(), controller: _diastolicController, unit: 'mmHg', width: fieldWidth),
+                _vitalField('Saturación', _form.saturation, (v) => _form = _form.copyWith(saturation: v), unit: '%', width: fieldWidth),
+                _vitalField('PPM', _form.ppm, (v) => _form = _form.copyWith(ppm: v), unit: 'ppm', width: fieldWidth),
               ],
             ),
           ],
@@ -777,16 +811,28 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     );
   }
 
-  Widget _vitalField(String label, String? value, ValueChanged<String> onChanged, {double width = 180}) {
+  Widget _vitalField(
+    String label,
+    String? value,
+    ValueChanged<String> onChanged, {
+    String? unit,
+    TextEditingController? controller,
+    double width = 180,
+  }) {
+    final displayLabel = unit != null && unit.isNotEmpty ? '$label ($unit)' : label;
     return SizedBox(
       width: width,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildLabel(label),
+          _buildLabel(displayLabel),
           TextFormField(
-            initialValue: value,
+            controller: controller,
+            initialValue: controller == null ? value : null,
             onChanged: onChanged,
+            decoration: InputDecoration(
+              suffixText: unit,
+            ),
           ),
         ],
       ),
@@ -842,7 +888,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${med.activeIngredient} ${med.concentration}',
+                        '${med.activeIngredient} ${med.type} ${med.concentration}',
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
                       ),
                       const SizedBox(height: 8),

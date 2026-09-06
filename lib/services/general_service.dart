@@ -10,7 +10,7 @@ class GeneralService {
   }
 
   Future<Map<String, String>> listPrescriptionStatuses() async {
-    final response = await _api.get('/prescription-statuses');
+    final response = await _api.get('/prescription-status');
     final data = response['data'];
     return (data as Map<String, dynamic>).map((k, v) => MapEntry(k, v.toString()));
   }

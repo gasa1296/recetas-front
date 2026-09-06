@@ -11,10 +11,12 @@ import '../../widgets/examination_viewer_dialog.dart';
 
 class PatientExaminationsScreen extends StatefulWidget {
   final int? initialPatientId;
+  final PatientService? patientService;
 
   const PatientExaminationsScreen({
     super.key,
     this.initialPatientId,
+    this.patientService,
   });
 
   @override
@@ -22,7 +24,7 @@ class PatientExaminationsScreen extends StatefulWidget {
 }
 
 class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
-  final PatientService _patientService = PatientService();
+  late final PatientService _patientService = widget.patientService ?? PatientService();
 
   List<Patient> _patients = [];
   Patient? _selectedPatient;

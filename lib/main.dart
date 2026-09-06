@@ -34,7 +34,11 @@ Future<void> main() async {
     // enableFlutterDriverExtension();
   }
   WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load();
+  try {
+    await dotenv.load();
+  } catch (_) {
+    // Si .env no está empaquetado como asset, utiliza --dart-define o valores por defecto
+  }
   await initializeDateFormatting('es', null);
 
   if (kDebugMode) {

@@ -3,7 +3,10 @@ import '../models/patient_media.dart';
 import '../services/patient_media_service.dart';
 
 class PatientMediaProvider extends ChangeNotifier {
-  final PatientMediaService _service = PatientMediaService();
+  final PatientMediaService _service;
+
+  PatientMediaProvider({PatientMediaService? patientMediaService})
+      : _service = patientMediaService ?? PatientMediaService();
 
   int? _selectedPatientId;
   List<PatientMedia> _items = [];

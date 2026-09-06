@@ -33,7 +33,8 @@ class SignaturePadDialog extends StatefulWidget {
 }
 
 class _SignaturePadDialogState extends State<SignaturePadDialog> {
-  final List<Offset?> _points = [];
+  final _DrawingPointsNotifier _drawingNotifier = _DrawingPointsNotifier();
+  final ValueNotifier<bool> _hasDrawnNotifier = ValueNotifier<bool>(false);
   bool _submitting = false;
   late int _modeIndex; // 0 = Guardada, 1 = Trazar nueva
   late bool _saveToProfile;
@@ -51,10 +52,16 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
     }
   }
 
+  @override
+  void dispose() {
+    _drawingNotifier.dispose();
+    _hasDrawnNotifier.dispose();
+    super.dispose();
+  }
+
   void _clear() {
-    setState(() {
-      _points.clear();
-    });
+    _drawingNotifier.clear();
+    _hasDrawnNotifier.value = false;
   }
 
   Uint8List? _safeDecodeBase64(String? raw) {
@@ -71,7 +78,8 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
   }
 
   Future<String?> _exportSignatureAsBase64() async {
-    if (_points.where((p) => p != null).length < 5) {
+    final points = _drawingNotifier.points;
+    if (points.where((p) => p != null).length < 5) {
       return null;
     }
 
@@ -88,9 +96,9 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
       ..strokeCap = StrokeCap.round
       ..strokeWidth = 3.0;
 
-    for (int i = 0; i < _points.length - 1; i++) {
-      if (_points[i] != null && _points[i + 1] != null) {
-        canvas.drawLine(_points[i]!, _points[i + 1]!, linePaint);
+    for (int i = 0; i < points.length - 1; i++) {
+      if (points[i] != null && points[i + 1] != null) {
+        canvas.drawLine(points[i]!, points[i + 1]!, linePaint);
       }
     }
 
@@ -107,7 +115,6 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
   @override
   Widget build(BuildContext context) {
     final hasSaved = widget.initialSavedSignature != null && widget.initialSavedSignature!.trim().isNotEmpty;
-    final hasDrawn = _points.where((p) => p != null).length >= 5;
     final savedBytes = hasSaved ? _safeDecodeBase64(widget.initialSavedSignature) : null;
 
     return Dialog(
@@ -343,59 +350,71 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       Positioned.fill(
                         child: GestureDetector(
                           onPanStart: (details) {
-                            setState(() {
-                              _points.add(details.localPosition);
-                            });
+                            _drawingNotifier.add(details.localPosition);
+                            if (!_hasDrawnNotifier.value && _drawingNotifier.hasDrawn) {
+                              _hasDrawnNotifier.value = true;
+                            }
                           },
                           onPanUpdate: (details) {
-                            setState(() {
-                              _points.add(details.localPosition);
-                            });
+                            _drawingNotifier.add(details.localPosition);
+                            if (!_hasDrawnNotifier.value && _drawingNotifier.hasDrawn) {
+                              _hasDrawnNotifier.value = true;
+                            }
                           },
                           onPanEnd: (details) {
-                            setState(() {
-                              _points.add(null);
-                            });
+                            _drawingNotifier.add(null);
                           },
-                          child: CustomPaint(
-                            painter: _SignaturePainter(points: _points),
-                            size: Size.infinite,
-                          ),
-                        ),
-                      ),
-                      if (!hasDrawn)
-                        const Positioned.fill(
-                          child: IgnorePointer(
-                            child: Center(
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.draw, color: Color(0xFFCBD5E1), size: 32),
-                                  SizedBox(height: 4),
-                                  Text(
-                                    'Trace su firma manuscrita aquí',
-                                    style: TextStyle(
-                                      color: Color(0xFF94A3B8),
-                                      fontSize: 14,
-                                      fontStyle: FontStyle.italic,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                          child: RepaintBoundary(
+                            child: CustomPaint(
+                              painter: _SignaturePainter(notifier: _drawingNotifier),
+                              size: Size.infinite,
                             ),
                           ),
                         ),
+                      ),
+                      Positioned.fill(
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _hasDrawnNotifier,
+                          builder: (context, hasDrawn, _) {
+                            if (hasDrawn) return const SizedBox.shrink();
+                            return const IgnorePointer(
+                              child: Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.draw, color: Color(0xFFCBD5E1), size: 32),
+                                    SizedBox(height: 4),
+                                    Text(
+                                      'Trace su firma manuscrita aquí',
+                                      style: TextStyle(
+                                        color: Color(0xFF94A3B8),
+                                        fontSize: 14,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                       Positioned(
                         bottom: 8,
                         right: 8,
-                        child: TextButton.icon(
-                          onPressed: hasDrawn ? _clear : null,
-                          icon: const Icon(Icons.refresh, size: 16),
-                          label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.grey.shade700,
-                            backgroundColor: Colors.grey.shade100,
-                          ),
+                        child: ValueListenableBuilder<bool>(
+                          valueListenable: _hasDrawnNotifier,
+                          builder: (context, hasDrawn, _) {
+                            return TextButton.icon(
+                              onPressed: hasDrawn ? _clear : null,
+                              icon: const Icon(Icons.refresh, size: 16),
+                              label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
+                              style: TextButton.styleFrom(
+                                foregroundColor: Colors.grey.shade700,
+                                backgroundColor: Colors.grey.shade100,
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],
@@ -471,46 +490,51 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       ),
                     )
                   else
-                    ElevatedButton.icon(
-                      onPressed: (_submitting || !hasDrawn)
-                          ? null
-                          : () async {
-                              setState(() => _submitting = true);
-                              try {
-                                final base64Signature = await _exportSignatureAsBase64();
-                                if (base64Signature != null && context.mounted) {
-                                  Navigator.pop(
-                                    context,
-                                    SignatureResult(
-                                      signature: base64Signature,
-                                      saveToProfile: _saveToProfile,
-                                    ),
-                                  );
-                                }
-                              } finally {
-                                if (mounted) {
-                                  setState(() => _submitting = false);
-                                }
-                              }
-                            },
-                      icon: _submitting
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : Icon(
-                              widget.isProfileSaveOnly ? Icons.save_rounded : Icons.verified,
-                              size: 18,
-                            ),
-                      label: Text(
-                        widget.isProfileSaveOnly ? 'Guardar Firma' : 'Firmar y Emitir',
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      ),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _hasDrawnNotifier,
+                      builder: (context, hasDrawn, _) {
+                        return ElevatedButton.icon(
+                          onPressed: (_submitting || !hasDrawn)
+                              ? null
+                              : () async {
+                                  setState(() => _submitting = true);
+                                  try {
+                                    final base64Signature = await _exportSignatureAsBase64();
+                                    if (base64Signature != null && context.mounted) {
+                                      Navigator.pop(
+                                        context,
+                                        SignatureResult(
+                                          signature: base64Signature,
+                                          saveToProfile: _saveToProfile,
+                                        ),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _submitting = false);
+                                    }
+                                  }
+                                },
+                          icon: _submitting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : Icon(
+                                  widget.isProfileSaveOnly ? Icons.save_rounded : Icons.verified,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            widget.isProfileSaveOnly ? 'Guardar Firma' : 'Firmar y Emitir',
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppTheme.brandPrimary,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          ),
+                        );
+                      },
                     ),
                 ],
               ),
@@ -522,13 +546,29 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
   }
 }
 
-class _SignaturePainter extends CustomPainter {
-  final List<Offset?> points;
+class _DrawingPointsNotifier extends ChangeNotifier {
+  final List<Offset?> points = [];
+  bool get hasDrawn => points.where((p) => p != null).length >= 5;
 
-  _SignaturePainter({required this.points});
+  void add(Offset? point) {
+    points.add(point);
+    notifyListeners();
+  }
+
+  void clear() {
+    points.clear();
+    notifyListeners();
+  }
+}
+
+class _SignaturePainter extends CustomPainter {
+  final _DrawingPointsNotifier notifier;
+
+  _SignaturePainter({required this.notifier}) : super(repaint: notifier);
 
   @override
   void paint(Canvas canvas, Size size) {
+    final points = notifier.points;
     final paint = Paint()
       ..color = const Color(0xFF0F2B4A)
       ..strokeCap = StrokeCap.round

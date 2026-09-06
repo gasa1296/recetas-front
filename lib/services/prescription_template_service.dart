@@ -1,8 +1,11 @@
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/prescription_template.dart';
 
 class PrescriptionTemplateService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  PrescriptionTemplateService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<List<PrescriptionTemplate>> list({Map<String, String>? queryParams}) async {
     final response = await _api.get('/prescription-templates', queryParams: queryParams);

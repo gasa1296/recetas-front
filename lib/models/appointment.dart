@@ -1,6 +1,7 @@
 import 'patient.dart';
 import 'room.dart';
 import 'specialty.dart';
+import 'appointment_status.dart';
 import 'user.dart';
 
 class Appointment {
@@ -46,13 +47,15 @@ class Appointment {
     this.specialty,
   });
 
-  bool get isScheduled => status == 'scheduled';
-  bool get isConfirmed => status == 'confirmed';
-  bool get isInWaitingRoom => status == 'in_waiting_room';
-  bool get isInConsultation => status == 'in_consultation';
-  bool get isCompleted => status == 'completed';
-  bool get isCancelled => status == 'cancelled';
-  bool get isNoShow => status == 'no_show';
+  AppointmentStatus get statusEnum => AppointmentStatus.fromValue(status);
+
+  bool get isScheduled => statusEnum.isScheduled;
+  bool get isConfirmed => statusEnum.isConfirmed;
+  bool get isInWaitingRoom => statusEnum.isInWaitingRoom;
+  bool get isInConsultation => statusEnum.isInConsultation;
+  bool get isCompleted => statusEnum.isCompleted;
+  bool get isCancelled => statusEnum.isCancelled;
+  bool get isNoShow => statusEnum.isNoShow;
 
   int get durationMinutes {
     if (startsAt != null && endsAt != null) {
@@ -62,26 +65,7 @@ class Appointment {
     return 30;
   }
 
-  String get prettyStatus {
-    switch (status) {
-      case 'scheduled':
-        return 'Programada';
-      case 'confirmed':
-        return 'Confirmada';
-      case 'in_waiting_room':
-        return 'En sala de espera';
-      case 'in_consultation':
-        return 'En consulta';
-      case 'completed':
-        return 'Completada';
-      case 'cancelled':
-        return 'Cancelada';
-      case 'no_show':
-        return 'No asistió';
-      default:
-        return status;
-    }
-  }
+  String get prettyStatus => statusEnum.label;
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
     return Appointment(

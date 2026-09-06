@@ -4,7 +4,10 @@ import '../models/patient_media.dart';
 import '../services/examination_service.dart';
 
 class ExaminationsProvider extends ChangeNotifier {
-  final ExaminationService _service = ExaminationService();
+  final ExaminationService _service;
+
+  ExaminationsProvider({ExaminationService? examinationService})
+      : _service = examinationService ?? ExaminationService();
 
   int? _selectedPatientId;
   List<Examination> _items = [];

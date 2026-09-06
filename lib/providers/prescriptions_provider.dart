@@ -3,7 +3,10 @@ import '../models/prescription.dart';
 import '../services/prescription_service.dart';
 
 class PrescriptionsProvider extends ChangeNotifier {
-  final PrescriptionService _prescriptionService = PrescriptionService();
+  final PrescriptionService _prescriptionService;
+
+  PrescriptionsProvider({PrescriptionService? prescriptionService})
+      : _prescriptionService = prescriptionService ?? PrescriptionService();
 
   List<Prescription> _items = [];
   bool _loading = false;
@@ -161,5 +164,9 @@ class PrescriptionsProvider extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  Future<Uint8List> getPrescriptionFile(int id) {
+    return _prescriptionService.getFile(id);
   }
 }

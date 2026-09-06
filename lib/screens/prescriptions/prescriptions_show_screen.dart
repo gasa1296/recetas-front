@@ -8,6 +8,7 @@ import 'package:pdf/pdf.dart';
 import '../../config/api_config.dart';
 import '../../config/theme.dart';
 import '../../models/appointment.dart';
+import '../../models/appointment_status.dart';
 import '../../models/prescription.dart';
 import '../../models/prescription_template.dart';
 import '../../providers/auth_provider.dart';
@@ -19,17 +20,31 @@ import '../../widgets/appointment_form_dialog.dart';
 import '../../widgets/signature_pad_dialog.dart';
 import '../../widgets/api_error_banner.dart';
 import 'dart:developer';
+import 'widgets/prescription_status_badge.dart';
+import 'widgets/prescription_patient_card.dart';
+import 'widgets/prescription_vitals_summary.dart';
+import 'widgets/prescription_medicaments_card.dart';
 
 class PrescriptionsShowScreen extends StatefulWidget {
   final int id;
+  final AppointmentService? appointmentService;
+  final PrescriptionService? prescriptionService;
 
-  const PrescriptionsShowScreen({super.key, required this.id});
+  const PrescriptionsShowScreen({
+    super.key,
+    required this.id,
+    this.appointmentService,
+    this.prescriptionService,
+  });
 
   @override
   State<PrescriptionsShowScreen> createState() => _PrescriptionsShowScreenState();
 }
 
 class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
+  late final AppointmentService _appointmentService = widget.appointmentService ?? AppointmentService();
+  late final PrescriptionService _prescriptionService = widget.prescriptionService ?? PrescriptionService();
+
   Prescription? _prescription;
   bool _loading = true;
   String _error = '';
@@ -70,7 +85,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
 
     setState(() => _loadingAppointments = true);
     try {
-      final paged = await AppointmentService().list(queryParams: {
+      final paged = await _appointmentService.list(queryParams: {
         'patient_id': patientId.toString(),
         'per_page': '20',
       });
@@ -105,7 +120,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
 
     if (newAppointment != null && mounted) {
       try {
-        await AppointmentService().create(newAppointment);
+        await _appointmentService.create(newAppointment);
         await _loadAppointments();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -127,7 +142,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
 
   Future<void> _updateAppointmentStatus(Appointment app, String newStatus) async {
     try {
-      await AppointmentService().updateStatus(app.id, newStatus);
+      await _appointmentService.updateStatus(app.id, newStatus);
       await _loadAppointments();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -360,14 +375,25 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
 
   Future<void> _copyVerificationLink() async {
     if (_prescription == null) return;
-    final hash = _prescription!.prescriptionHash ?? _prescription!.id.toString();
+    final hash = _prescription!.prescriptionHash;
+    if (hash == null || hash.trim().isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Esta receta no dispone de un código de verificación criptográfico emitido.'),
+            backgroundColor: Color(0xFFB45309),
+          ),
+        );
+      }
+      return;
+    }
     final url = '${ApiConfig.baseUrl}/public/prescriptions/$hash';
 
     await Clipboard.setData(ClipboardData(text: url));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Enlace público copiado: $url'),
+          content: Text('Enlace público de verificación copiado: $url'),
           action: SnackBarAction(
             label: 'OK',
             textColor: Colors.white,
@@ -384,7 +410,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Obteniendo documento PDF firmado...')),
       );
-      final bytes = await PrescriptionService().getFile(widget.id);
+      final bytes = await _prescriptionService.getFile(widget.id);
       final fileName = 'receta_${_prescription!.id}.pdf';
 
       if (mounted) {
@@ -408,7 +434,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Preparando documento PDF para compartir...')),
       );
-      final bytes = await PrescriptionService().getFile(widget.id);
+      final bytes = await _prescriptionService.getFile(widget.id);
       final fileName = 'receta_${_prescription!.id}.pdf';
 
       if (mounted) {
@@ -424,36 +450,6 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         );
       }
     }
-  }
-
-  Color _getStatusBgColor(Prescription p) {
-    if (p.isDraft) return const Color(0xFFFEF3C7);
-    if (p.isActive) return const Color(0xFFDCFCE7);
-    if (p.isPartiallyDispensed) return const Color(0xFFE0F2FE);
-    if (p.isFullyDispensed) return const Color(0xFFE0E7FF);
-    if (p.isExpired) return const Color(0xFFFEE2E2);
-    if (p.isNulled) return const Color(0xFFF3E8FF);
-    return const Color(0xFFF1F5F9);
-  }
-
-  Color _getStatusTextColor(Prescription p) {
-    if (p.isDraft) return const Color(0xFF92400E);
-    if (p.isActive) return const Color(0xFF166534);
-    if (p.isPartiallyDispensed) return const Color(0xFF0369A1);
-    if (p.isFullyDispensed) return const Color(0xFF3730A3);
-    if (p.isExpired) return const Color(0xFF991B1B);
-    if (p.isNulled) return const Color(0xFF6B21A8);
-    return const Color(0xFF475569);
-  }
-
-  String _getStatusLabel(Prescription p) {
-    if (p.isDraft) return 'Borrador';
-    if (p.isActive) return 'Activa / Emitida';
-    if (p.isPartiallyDispensed) return 'Dispensada Parcial';
-    if (p.isFullyDispensed) return 'Dispensada Total';
-    if (p.isExpired) return 'Vencida';
-    if (p.isNulled) return 'Anulada';
-    return p.prettyStatus ?? 'Desconocido';
   }
 
   @override
@@ -512,20 +508,10 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                       ),
                     ),
                     if (_prescription != null)
-                      Container(
+                      PrescriptionStatusBadge.fromPrescription(
+                        _prescription!,
+                        fontSize: 11,
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: _getStatusBgColor(_prescription!),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          _getStatusLabel(_prescription!),
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: _getStatusTextColor(_prescription!),
-                          ),
-                        ),
                       ),
                   ],
                 ),
@@ -581,21 +567,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                     Row(
                       children: [
                         if (_prescription != null) ...[
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: _getStatusBgColor(_prescription!),
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: Text(
-                              _getStatusLabel(_prescription!),
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: _getStatusTextColor(_prescription!),
-                              ),
-                            ),
-                          ),
+                          PrescriptionStatusBadge.fromPrescription(_prescription!),
                           const SizedBox(width: 8),
                           OutlinedButton.icon(
                             onPressed: _saveAsTemplate,
@@ -705,7 +677,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             if (constraints.maxWidth < 650) {
               return Column(
                 children: [
-                  _buildPatientCard(p),
+                  PrescriptionPatientCard(patient: p.patient),
                   const SizedBox(height: 12),
                   _buildPrescriberCard(p),
                 ],
@@ -714,7 +686,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: _buildPatientCard(p)),
+                Expanded(child: PrescriptionPatientCard(patient: p.patient)),
                 const SizedBox(width: 8),
                 Expanded(child: _buildPrescriberCard(p)),
               ],
@@ -722,11 +694,11 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           },
         ),
         const SizedBox(height: 8),
-        _buildVitalSignsSection(p),
+        PrescriptionVitalsSummary(prescription: p),
         const SizedBox(height: 8),
         _buildDiagnosisSection(p),
         const SizedBox(height: 8),
-        _buildMedicamentsSection(p),
+        PrescriptionMedicamentsCard(medicaments: p.medicaments),
         const SizedBox(height: 8),
         _buildAppointmentsSection(p),
         if (p.comments != null && p.comments!.isNotEmpty) ...[
@@ -958,25 +930,6 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildPatientCard(Prescription p) {
-    return _buildSection(
-      title: 'Información del paciente',
-      children: [
-        _infoItem('Nombre completo', '${p.patient?.firstName ?? ''} ${p.patient?.lastName ?? ''}'),
-        if (p.patient?.identification.isNotEmpty == true)
-          _infoItem('Identificación', p.patient!.identification, mono: true),
-        if (p.patient?.email.isNotEmpty == true)
-          _infoItem('Correo electrónico', p.patient!.email),
-        if (p.patient?.gender.isNotEmpty == true)
-          _infoItem('Género', p.patient!.gender == 'M' ? 'Masculino' : p.patient!.gender == 'F' ? 'Femenino' : 'Otro'),
-        if (p.patient?.birthDate != null)
-          _infoItem('Fecha de nacimiento', p.patient!.birthDate!),
-        if (p.patient?.phone.isNotEmpty == true)
-          _infoItem('Teléfonos', p.patient!.phone.join(', ')),
-      ],
-    );
-  }
-
   Widget _buildPrescriberCard(Prescription p) {
     return _buildSection(
       title: 'Información del prescriptor',
@@ -998,50 +951,6 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
       ],
     );
   }
-
-  Widget _buildVitalSignsSection(Prescription p) {
-    final signs = [
-      ('Temp', p.temp, ' °C'),
-      ('Peso', p.weight, ' kg'),
-      ('Altura', p.height, ' cm'),
-      ('Presión arterial', p.pressure, ''),
-      ('Saturación de oxígeno', p.saturation, ' %'),
-      ('Pulso (PPM)', p.ppm, ''),
-    ];
-
-    return _buildSection(
-      title: 'Signos vitales',
-      children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: signs.map((s) {
-            return Container(
-              width: 140,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: AppTheme.brandBackground,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFF1F5F9)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.$1, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-                  const SizedBox(height: 2),
-                  Text(
-                    s.$2 != null && s.$2!.isNotEmpty ? '${s.$2}${s.$3}' : '-',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimaryLight),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-        ),
-      ],
-    );
-  }
-
   Widget _buildDiagnosisSection(Prescription p) {
     return _buildSection(
       title: 'Diagnóstico y tratamiento',
@@ -1051,61 +960,6 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         _infoItem('Diagnóstico', p.diagnostic ?? '-', valueColor: AppTheme.brandPrimaryLight),
         if (p.diet != null && p.diet!.isNotEmpty)
           _infoItem('Dieta', p.diet!, valueColor: AppTheme.brandPrimaryLight),
-      ],
-    );
-  }
-
-  Widget _buildMedicamentsSection(Prescription p) {
-    return _buildSection(
-      title: 'Órdenes de medicamentos',
-      children: [
-        if (p.medicaments != null && p.medicaments!.isNotEmpty)
-          ...p.medicaments!.map((med) {
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    med.activeIngredient,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.brandPrimaryLight),
-                  ),
-                  Text(
-                    '${med.type} · ${med.group}',
-                    style: const TextStyle(fontSize: 13, color: AppTheme.brandPrimary),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 8,
-                    children: [
-                      if (med.concentration.isNotEmpty)
-                        _miniInfo('Concentración', med.concentration),
-                      _miniInfo('Dosificación', med.dosage),
-                      _miniInfo('Frecuencia', med.frequency),
-                      _miniInfo('Duración', med.duration),
-                      if (med.medicamentQuantity != null)
-                        _miniInfo('Cantidad', med.medicamentQuantity.toString()),
-                      if (med.recommendedBrand != null && med.recommendedBrand!.isNotEmpty)
-                        _miniInfo('Marca sugerida', med.recommendedBrand!),
-                    ],
-                  ),
-                ],
-              ),
-            );
-          })
-        else
-          const Text('No hay medicamentos prescritos.', style: TextStyle(color: AppTheme.brandPrimary)),
-      ],
-    );
-  }
-
-  Widget _miniInfo(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label.toUpperCase(), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-        Text(value, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Color(0xFF1F2937))),
       ],
     );
   }
@@ -1316,58 +1170,16 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   }
 
   Widget _buildAppointmentStatusBadge(String status) {
-    Color bg;
-    Color text;
-    String label;
-
-    switch (status) {
-      case 'confirmed':
-        bg = const Color(0xFFDCFCE7);
-        text = const Color(0xFF166534);
-        label = 'Confirmada';
-        break;
-      case 'in_waiting_room':
-        bg = const Color(0xFFFEF3C7);
-        text = const Color(0xFF92400E);
-        label = 'En Espera';
-        break;
-      case 'in_consultation':
-        bg = const Color(0xFFEDE9FE);
-        text = const Color(0xFF6B21A8);
-        label = 'En Consulta';
-        break;
-      case 'completed':
-        bg = const Color(0xFFE0E7FF);
-        text = const Color(0xFF3730A3);
-        label = 'Completada';
-        break;
-      case 'cancelled':
-        bg = const Color(0xFFF1F5F9);
-        text = const Color(0xFF64748B);
-        label = 'Cancelada';
-        break;
-      case 'no_show':
-        bg = const Color(0xFFFEE2E2);
-        text = const Color(0xFF991B1B);
-        label = 'No Asistió';
-        break;
-      case 'scheduled':
-      default:
-        bg = const Color(0xFFE0F2FE);
-        text = const Color(0xFF0369A1);
-        label = 'Programada';
-        break;
-    }
-
+    final appStatus = AppointmentStatus.fromValue(status);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: bg,
+        color: appStatus.backgroundColor,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: text),
+        appStatus.label,
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: appStatus.color),
       ),
     );
   }

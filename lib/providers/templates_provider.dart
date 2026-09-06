@@ -3,7 +3,10 @@ import '../models/prescription_template.dart';
 import '../services/prescription_template_service.dart';
 
 class TemplatesProvider extends ChangeNotifier {
-  final PrescriptionTemplateService _templateService = PrescriptionTemplateService();
+  final PrescriptionTemplateService _templateService;
+
+  TemplatesProvider({PrescriptionTemplateService? templateService})
+      : _templateService = templateService ?? PrescriptionTemplateService();
 
   List<PrescriptionTemplate> _items = [];
   bool _loading = false;

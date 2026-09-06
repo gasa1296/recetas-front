@@ -3,7 +3,10 @@ import '../models/room.dart';
 import '../services/room_service.dart';
 
 class RoomsProvider extends ChangeNotifier {
-  final RoomService _roomService = RoomService();
+  final RoomService _roomService;
+
+  RoomsProvider({RoomService? roomService})
+      : _roomService = roomService ?? RoomService();
 
   List<Room> _items = [];
   bool _loading = false;

@@ -1,8 +1,11 @@
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/room.dart';
 
 class RoomService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  RoomService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<List<Room>> list({Map<String, String>? queryParams}) async {
     final response = await _api.get('/rooms', queryParams: queryParams);

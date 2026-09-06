@@ -1,4 +1,5 @@
 import 'patient_media.dart';
+import 'examination_status.dart';
 
 class Examination {
   final int id;
@@ -53,22 +54,13 @@ class Examination {
     }
   }
 
-  bool get isCompleted => status == 'completed';
-  bool get isPending => status == 'pending';
-  bool get isReviewed => status == 'reviewed';
+  ExaminationStatus get statusEnum => ExaminationStatus.fromValue(status);
 
-  String get prettyStatus {
-    switch (status) {
-      case 'pending':
-        return 'Pendiente';
-      case 'completed':
-        return 'Completado';
-      case 'reviewed':
-        return 'Revisado';
-      default:
-        return status;
-    }
-  }
+  bool get isCompleted => statusEnum.isCompleted;
+  bool get isPending => statusEnum.isPending;
+  bool get isReviewed => statusEnum.isReviewed;
+
+  String get prettyStatus => statusEnum.label;
 
   factory Examination.fromJson(Map<String, dynamic> json) {
     var rawFiles = json['files'];

@@ -1,8 +1,11 @@
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/profile.dart';
 
 class AuthService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  AuthService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<Map<String, dynamic>> login(String email, String password) async {
     final response = await _api.post('/auth/login', body: {

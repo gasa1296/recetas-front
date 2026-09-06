@@ -16,8 +16,17 @@ import 'package:front/providers/templates_provider.dart';
 import 'package:front/providers/appointments_provider.dart';
 import 'package:front/providers/patient_media_provider.dart';
 import 'package:front/providers/examinations_provider.dart';
+import 'package:front/services/api_service.dart';
+import 'helpers/fake_api_service.dart';
 
 void main() {
+  setUp(() {
+    ApiService.testInstance = FakeApiService();
+  });
+
+  tearDown(() {
+    ApiService.testInstance = null;
+  });
   Widget wrapWidget(Widget child) {
     return MultiProvider(
       providers: [

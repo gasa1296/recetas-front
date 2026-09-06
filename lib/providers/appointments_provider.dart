@@ -3,7 +3,10 @@ import '../models/appointment.dart';
 import '../services/appointment_service.dart';
 
 class AppointmentsProvider extends ChangeNotifier {
-  final AppointmentService _service = AppointmentService();
+  final AppointmentService _service;
+
+  AppointmentsProvider({AppointmentService? appointmentService})
+      : _service = appointmentService ?? AppointmentService();
 
   List<Appointment> _items = [];
   bool _loading = false;

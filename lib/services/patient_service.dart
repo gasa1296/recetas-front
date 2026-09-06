@@ -1,9 +1,12 @@
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/pagination.dart';
 import '../models/patient.dart';
 
 class PatientService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  PatientService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<Paged<Patient>> list({Map<String, String>? queryParams}) async {
     final response = await _api.get('/patients', queryParams: queryParams);

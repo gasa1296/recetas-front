@@ -1,17 +1,25 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/profile.dart';
+import '../services/api_client.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/auth_storage.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
-  final ApiService _api = ApiService();
+  final AuthService _authService;
+  final IApiClient _api;
+  final IAuthStorage _storage;
   StreamSubscription<void>? _unauthorizedSubscription;
 
-  AuthProvider() {
+  AuthProvider({
+    AuthService? authService,
+    IApiClient? api,
+    IAuthStorage? storage,
+  })  : _api = api ?? ApiService(),
+        _storage = storage ?? SecureAuthStorage(),
+        _authService = authService ?? AuthService(api: api ?? ApiService()) {
     _unauthorizedSubscription = ApiService.onUnauthorized.listen((_) {
       _handleUnauthorized();
     });
@@ -39,9 +47,8 @@ class AuthProvider extends ChangeNotifier {
   bool get loading => _loading;
 
   Future<void> tryAutoLogin() async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString('auth_token');
-    final userJson = prefs.getString('auth_user');
+    final token = await _storage.getToken();
+    final userJson = await _storage.getUserJson();
 
     if (token != null && userJson != null) {
       _token = token;
@@ -61,8 +68,7 @@ class AuthProvider extends ChangeNotifier {
       _user = result['profile'] as Profile;
 
       await _api.setToken(_token);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_user', json.encode(_user!.toJson()));
+      await _storage.saveUserJson(json.encode(_user!.toJson()));
     } finally {
       _loading = false;
       notifyListeners();
@@ -79,8 +85,7 @@ class AuthProvider extends ChangeNotifier {
       _user = result['profile'] as Profile;
 
       await _api.setToken(_token);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_user', json.encode(_user!.toJson()));
+      await _storage.saveUserJson(json.encode(_user!.toJson()));
     } finally {
       _loading = false;
       notifyListeners();
@@ -94,8 +99,7 @@ class AuthProvider extends ChangeNotifier {
       _token = null;
       _user = null;
       await _api.setToken(null);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('auth_user');
+      await _storage.clearAll();
       notifyListeners();
     }
   }
@@ -106,8 +110,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       _user = await _authService.updateProfile(data);
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('auth_user', json.encode(_user!.toJson()));
+      await _storage.saveUserJson(json.encode(_user!.toJson()));
     } finally {
       _loading = false;
       notifyListeners();
@@ -116,8 +119,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> fetchProfile() async {
     _user = await _authService.getProfile();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('auth_user', json.encode(_user!.toJson()));
+    await _storage.saveUserJson(json.encode(_user!.toJson()));
     notifyListeners();
   }
 }

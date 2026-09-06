@@ -23,6 +23,9 @@ class PrescriptionsFormScreen extends StatefulWidget {
   final int? templateId;
   final int? patientId;
   final int? roomId;
+  final PatientService? patientService;
+  final RoomService? roomService;
+  final GeneralService? generalService;
 
   const PrescriptionsFormScreen({
     super.key,
@@ -30,6 +33,9 @@ class PrescriptionsFormScreen extends StatefulWidget {
     this.templateId,
     this.patientId,
     this.roomId,
+    this.patientService,
+    this.roomService,
+    this.generalService,
   });
 
   @override
@@ -37,6 +43,10 @@ class PrescriptionsFormScreen extends StatefulWidget {
 }
 
 class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
+  late final PatientService _patientService = widget.patientService ?? PatientService();
+  late final RoomService _roomService = widget.roomService ?? RoomService();
+  late final GeneralService _generalService = widget.generalService ?? GeneralService();
+
   final _formKey = GlobalKey<FormState>();
   final _firstNameController = TextEditingController();
   final _lastNameController = TextEditingController();
@@ -128,12 +138,9 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   Future<void> _loadData() async {
     setState(() => _loading = true);
     try {
-      final roomService = RoomService();
-      final generalService = GeneralService();
-
       final results = await Future.wait([
-        roomService.list().catchError((_) => <Room>[]),
-        generalService.listGenders().catchError((_) => <String, String>{
+        _roomService.list().catchError((_) => <Room>[]),
+        _generalService.listGenders().catchError((_) => <String, String>{
           'male': 'Masculino',
           'female': 'Femenino',
           'other': 'Otro',
@@ -157,8 +164,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       } else if (widget.templateId != null && mounted) {
         await _applyTemplateById(widget.templateId!);
       } else if (widget.patientId != null && mounted) {
-        final patientService = PatientService();
-        final p = await patientService.get(widget.patientId!);
+        final p = await _patientService.get(widget.patientId!);
         _setPatientForm(p);
         _form = _form.copyWith(patientId: p.id, roomId: widget.roomId);
       } else if (widget.roomId != null) {
@@ -289,12 +295,10 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       int? patientId = _form.patientId;
 
       if (patientId == null) {
-        final svc = PatientService();
-        final created = await svc.create(_patientForm);
+        final created = await _patientService.create(_patientForm);
         patientId = created.id;
       } else if (_patientForm.id != null) {
-        final svc = PatientService();
-        await svc.update(_patientForm.id!, _patientForm);
+        await _patientService.update(_patientForm.id!, _patientForm);
       }
 
       final sys = _systolicController.text.trim();
@@ -876,132 +880,16 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         ...(_form.medicaments ?? []).asMap().entries.map((entry) {
           final i = entry.key;
           final med = entry.value;
-          return Container(
-            padding: const EdgeInsets.only(bottom: 16),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${med.activeIngredient} ${med.type} ${med.concentration}',
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          SizedBox(
-                            width: 120,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Marca', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                                TextFormField(
-                                  initialValue: med.recommendedBrand,
-                                  onChanged: (v) {
-                                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                                    meds[i] = meds[i].copyWith(recommendedBrand: v);
-                                    setState(() => _form = _form.copyWith(medicaments: meds));
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            width: 100,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                 const Text('Cantidad *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                                TextFormField(
-                                  initialValue: med.medicamentQuantity?.toString() ?? '',
-                                  keyboardType: TextInputType.number,
-                                  onChanged: (v) {
-                                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                                    meds[i] = meds[i].copyWith(medicamentQuantity: int.tryParse(v));
-                                    setState(() => _form = _form.copyWith(medicaments: meds));
-                                  },
-                                  validator: (v) {
-                                    if (v == null || v.trim().isEmpty) return 'Requerido';
-                                    final n = int.tryParse(v.trim());
-                                    if (n == null || n < 0) return 'Inválido';
-                                    return null;
-                                  },
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            width: 100,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Dosificación *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                                TextFormField(
-                                  initialValue: med.dosage,
-                                  onChanged: (v) {
-                                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                                    meds[i] = meds[i].copyWith(dosage: v);
-                                    setState(() => _form = _form.copyWith(medicaments: meds));
-                                  },
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            width: 110,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Frecuencia *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                                TextFormField(
-                                  initialValue: med.frequency,
-                                  onChanged: (v) {
-                                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                                    meds[i] = meds[i].copyWith(frequency: v);
-                                    setState(() => _form = _form.copyWith(medicaments: meds));
-                                  },
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                          SizedBox(
-                            width: 100,
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text('Duración *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                                TextFormField(
-                                  initialValue: med.duration,
-                                  onChanged: (v) {
-                                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-                                    meds[i] = meds[i].copyWith(duration: v);
-                                    setState(() => _form = _form.copyWith(medicaments: meds));
-                                  },
-                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.close, size: 20, color: AppTheme.brandError),
-                  onPressed: () => _removeMedicament(i),
-                ),
-              ],
-            ),
+          return _MedicamentRowItem(
+            key: ValueKey('med_${med.id}_$i'),
+            index: i,
+            med: med,
+            onChanged: (updated) {
+              final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+              meds[i] = updated;
+              _form = _form.copyWith(medicaments: meds);
+            },
+            onRemove: () => _removeMedicament(i),
           );
         }),
         const SizedBox(height: 24),
@@ -1013,6 +901,132 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MedicamentRowItem extends StatelessWidget {
+  final int index;
+  final PrescriptionMedicament med;
+  final ValueChanged<PrescriptionMedicament> onChanged;
+  final VoidCallback onRemove;
+
+  const _MedicamentRowItem({
+    super.key,
+    required this.index,
+    required this.med,
+    required this.onChanged,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.only(bottom: 16),
+      decoration: const BoxDecoration(
+        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${med.activeIngredient} ${med.type} ${med.concentration}',
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    SizedBox(
+                      width: 120,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Marca', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                          TextFormField(
+                            initialValue: med.recommendedBrand,
+                            onChanged: (v) => onChanged(med.copyWith(recommendedBrand: v)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 100,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Cantidad *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                          TextFormField(
+                            initialValue: med.medicamentQuantity?.toString() ?? '',
+                            keyboardType: TextInputType.number,
+                            onChanged: (v) => onChanged(med.copyWith(medicamentQuantity: int.tryParse(v.trim()))),
+                            validator: (v) {
+                              if (v == null || v.trim().isEmpty) return 'Requerido';
+                              final n = int.tryParse(v.trim());
+                              if (n == null || n < 0) return 'Inválido';
+                              return null;
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 100,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Dosificación *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                          TextFormField(
+                            initialValue: med.dosage,
+                            onChanged: (v) => onChanged(med.copyWith(dosage: v)),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 110,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Frecuencia *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                          TextFormField(
+                            initialValue: med.frequency,
+                            onChanged: (v) => onChanged(med.copyWith(frequency: v)),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                    SizedBox(
+                      width: 100,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Duración *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
+                          TextFormField(
+                            initialValue: med.duration,
+                            onChanged: (v) => onChanged(med.copyWith(duration: v)),
+                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.close, size: 20, color: AppTheme.brandError),
+            onPressed: onRemove,
+          ),
+        ],
+      ),
     );
   }
 }

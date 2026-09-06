@@ -4,6 +4,8 @@ import 'specialty.dart';
 import 'user.dart';
 import 'medicament.dart';
 
+import 'prescription_status.dart';
+
 class Prescription {
   final int? id;
   final String? temp;
@@ -57,12 +59,14 @@ class Prescription {
     this.medicaments,
   });
 
-  bool get isDraft => status == 0;
-  bool get isActive => status == 1;
-  bool get isPartiallyDispensed => status == 2;
-  bool get isFullyDispensed => status == 3;
-  bool get isExpired => status == 4;
-  bool get isNulled => status == 5;
+  PrescriptionStatus get statusEnum => PrescriptionStatus.fromCode(status);
+
+  bool get isDraft => statusEnum.isDraft;
+  bool get isActive => statusEnum.isActive;
+  bool get isPartiallyDispensed => statusEnum.isPartiallyDispensed;
+  bool get isFullyDispensed => statusEnum.isFullyDispensed;
+  bool get isExpired => statusEnum.isExpired;
+  bool get isNulled => statusEnum.isNulled;
 
   DateTime? get createdAtDate {
     if (createdAt == null || createdAt!.isEmpty) return null;

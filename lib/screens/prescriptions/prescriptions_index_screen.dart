@@ -8,8 +8,8 @@ import '../../config/theme.dart';
 import '../../models/prescription.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/prescriptions_provider.dart';
-import '../../services/prescription_service.dart';
 import '../../widgets/signature_pad_dialog.dart';
+import 'widgets/prescription_status_badge.dart';
 
 class PrescriptionsIndexScreen extends StatefulWidget {
   const PrescriptionsIndexScreen({super.key});
@@ -147,7 +147,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
 
   Future<void> _printPrescription(Prescription p) async {
     try {
-      final bytes = await PrescriptionService().getFile(p.id!);
+      final bytes = await context.read<PrescriptionsProvider>().getPrescriptionFile(p.id!);
       await Printing.layoutPdf(onLayout: (_) => bytes);
     } catch (e) {
       if (mounted) {
@@ -262,30 +262,10 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
     }
   }
 
-  List<Prescription> _filterItems(List<Prescription> items) {
-    return items.where((p) {
-      if (_selectedStatusFilter != null && p.status != _selectedStatusFilter) {
-        return false;
-      }
-      if (_searchQuery.isNotEmpty) {
-        final query = _searchQuery.toLowerCase();
-        final patientName = '${p.patient?.firstName ?? ''} ${p.patient?.lastName ?? ''}'.toLowerCase();
-        final patientId = (p.patient?.identification ?? '').toLowerCase();
-        final roomName = (p.room?.name ?? '').toLowerCase();
-        final diag = (p.diagnostic ?? '').toLowerCase();
-        if (!patientName.contains(query) && !patientId.contains(query) && !roomName.contains(query) && !diag.contains(query)) {
-          return false;
-        }
-      }
-      return true;
-    }).toList();
-  }
-
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<PrescriptionsProvider>();
     final allItems = provider.items;
-    final filteredItems = _filterItems(allItems);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -304,15 +284,17 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
           )
         else if (allItems.isEmpty)
           _buildEmptyState(
-            _selectedStatusFilter == 0
-                ? 'No tienes borradores pendientes'
-                : 'No se encontraron recetas emitidas',
-            _selectedStatusFilter == 0
-                ? 'Todas las recetas han sido emitidas o aún no has creado borradores.'
-                : 'Crea una nueva prescripción para comenzar el historial médico.',
+            _searchQuery.isNotEmpty
+                ? 'No hay recetas que coincidan con la búsqueda'
+                : (_selectedStatusFilter == 0
+                    ? 'No tienes borradores pendientes'
+                    : 'No se encontraron recetas emitidas'),
+            _searchQuery.isNotEmpty
+                ? 'Intenta ajustar los términos de búsqueda o filtros de estado.'
+                : (_selectedStatusFilter == 0
+                    ? 'Todas las recetas han sido emitidas o aún no has creado borradores.'
+                    : 'Crea una nueva prescripción para comenzar el historial médico.'),
           )
-        else if (filteredItems.isEmpty)
-          _buildEmptyState('No hay recetas que coincidan con la búsqueda', 'Intenta ajustar los términos de búsqueda o filtros de estado.')
         else ...[
           Container(
             width: double.infinity,
@@ -340,7 +322,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                       DataColumn(label: Text('ESTADO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
                       DataColumn(label: Text('ACCIONES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
                     ],
-                    rows: filteredItems.map((p) => _buildDataRow(p)).toList(),
+                    rows: allItems.map((p) => _buildDataRow(p)).toList(),
                   ),
                 ),
               ),
@@ -735,50 +717,10 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Widget _buildStatusBadge(Prescription p) {
-    Color bg;
-    Color text;
-    String label;
-
-    if (p.isActive) {
-      bg = const Color(0xFFDCFCE7);
-      text = const Color(0xFF166534);
-      label = 'Activa';
-    } else if (p.isDraft) {
-      bg = const Color(0xFFFEF3C7);
-      text = const Color(0xFF92400E);
-      label = 'Borrador';
-    } else if (p.isFullyDispensed) {
-      bg = const Color(0xFFE0E7FF);
-      text = const Color(0xFF3730A3);
-      label = 'Dispensada';
-    } else if (p.isPartiallyDispensed) {
-      bg = const Color(0xFFE0F2FE);
-      text = const Color(0xFF0369A1);
-      label = 'Parcial';
-    } else if (p.isNulled) {
-      bg = const Color(0xFFF3E8FF);
-      text = const Color(0xFF6B21A8);
-      label = 'Anulada';
-    } else if (p.isExpired) {
-      bg = const Color(0xFFFEE2E2);
-      text = const Color(0xFF991B1B);
-      label = 'Vencida';
-    } else {
-      bg = const Color(0xFFF1F5F9);
-      text = const Color(0xFF475569);
-      label = p.prettyStatus ?? 'Desconocido';
-    }
-
-    return Container(
+    return PrescriptionStatusBadge.fromPrescription(
+      p,
+      fontSize: 11,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: text),
-      ),
     );
   }
 

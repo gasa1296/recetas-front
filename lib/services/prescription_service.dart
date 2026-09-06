@@ -1,10 +1,13 @@
 import 'dart:typed_data';
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/pagination.dart';
 import '../models/prescription.dart';
 
 class PrescriptionService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  PrescriptionService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<Paged<Prescription>> list({Map<String, String>? queryParams}) async {
     final response = await _api.get('/prescriptions', queryParams: queryParams);

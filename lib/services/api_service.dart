@@ -3,33 +3,51 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'api_client.dart';
+import 'auth_storage.dart';
 
-class ApiService {
+class ApiService implements IApiClient {
+  static ApiService? _testInstance;
+  static set testInstance(ApiService? inst) => _testInstance = inst;
+
   static final ApiService _instance = ApiService._internal();
-  factory ApiService() => _instance;
-  ApiService._internal();
+  factory ApiService({http.Client? client, IAuthStorage? storage}) {
+    if (_testInstance != null) return _testInstance!;
+    if (client != null || storage != null) {
+      return ApiService.withDeps(client: client, storage: storage);
+    }
+    return _instance;
+  }
 
-  final http.Client _client = http.Client();
+  ApiService._internal()
+      : _client = http.Client(),
+        _storage = SecureAuthStorage();
+
+  ApiService.withDeps({http.Client? client, IAuthStorage? storage})
+      : _client = client ?? http.Client(),
+        _storage = storage ?? SecureAuthStorage();
+
+  final http.Client _client;
+  final IAuthStorage _storage;
   static final StreamController<void> _unauthorizedController = StreamController<void>.broadcast();
   static Stream<void> get onUnauthorized => _unauthorizedController.stream;
 
   String? _token;
 
+  @override
   Future<void> setToken(String? token) async {
     _token = token;
-    final prefs = await SharedPreferences.getInstance();
     if (token != null) {
-      await prefs.setString('auth_token', token);
+      await _storage.saveToken(token);
     } else {
-      await prefs.remove('auth_token');
+      await _storage.clearToken();
     }
   }
 
+  @override
   Future<String?> loadToken() async {
     if (_token != null) return _token;
-    final prefs = await SharedPreferences.getInstance();
-    _token = prefs.getString('auth_token');
+    _token = await _storage.getToken();
     return _token;
   }
 
@@ -74,6 +92,7 @@ class ApiService {
     return uri;
   }
 
+  @override
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? queryParams}) async {
     try {
       final uri = _uri(path, queryParams);
@@ -95,6 +114,7 @@ class ApiService {
     }
   }
 
+  @override
   Future<Map<String, dynamic>> post(String path, {Map<String, dynamic>? body}) async {
     try {
       final uri = _uri(path);
@@ -118,6 +138,7 @@ class ApiService {
     }
   }
 
+  @override
   Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) async {
     try {
       final uri = _uri(path);
@@ -141,6 +162,7 @@ class ApiService {
     }
   }
 
+  @override
   Future<Map<String, dynamic>> delete(String path) async {
     try {
       final uri = _uri(path);
@@ -162,6 +184,7 @@ class ApiService {
     }
   }
 
+  @override
   Future<http.Response> getRaw(String path) async {
     try {
       final uri = _uri(path);
@@ -183,6 +206,7 @@ class ApiService {
     }
   }
 
+  @override
   Future<Uint8List> getBytes(String path) async {
     final response = await getRaw(path);
     if (response.statusCode >= 400) {
@@ -194,6 +218,7 @@ class ApiService {
     return response.bodyBytes;
   }
 
+  @override
   Future<Map<String, dynamic>> postMultipart(
     String path, {
     required List<int> fileBytes,
@@ -237,10 +262,7 @@ class ApiService {
   Map<String, dynamic> _handleResponse(http.Response response) {
     if (response.statusCode == 401) {
       _token = null;
-      SharedPreferences.getInstance().then((prefs) {
-        prefs.remove('auth_token');
-        prefs.remove('auth_user');
-      });
+      _storage.clearAll();
       _unauthorizedController.add(null);
       throw ApiException('Sesión expirada', statusCode: 401);
     }

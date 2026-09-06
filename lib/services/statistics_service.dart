@@ -1,9 +1,12 @@
 import '../models/laboratory.dart';
 import '../models/prescription_statistics.dart';
+import 'api_client.dart';
 import 'api_service.dart';
 
 class StatisticsService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  StatisticsService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<StatisticsOverview> getOverview({
     String? from,

@@ -14,10 +14,14 @@ import '../../widgets/patient_media_viewer_dialog.dart';
 
 class PatientMediaScreen extends StatefulWidget {
   final int? initialPatientId;
+  final PatientService? patientService;
+  final PatientMediaService? mediaService;
 
   const PatientMediaScreen({
     super.key,
     this.initialPatientId,
+    this.patientService,
+    this.mediaService,
   });
 
   @override
@@ -25,8 +29,8 @@ class PatientMediaScreen extends StatefulWidget {
 }
 
 class _PatientMediaScreenState extends State<PatientMediaScreen> {
-  final PatientService _patientService = PatientService();
-  final PatientMediaService _mediaService = PatientMediaService();
+  late final PatientService _patientService = widget.patientService ?? PatientService();
+  late final PatientMediaService _mediaService = widget.mediaService ?? PatientMediaService();
 
   List<Patient> _patients = [];
   Patient? _selectedPatient;
@@ -538,6 +542,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                                   child: Image.memory(
                                     snapshot.data!,
                                     fit: BoxFit.cover,
+                                    cacheWidth: 400,
                                   ),
                                 );
                               }

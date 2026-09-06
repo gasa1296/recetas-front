@@ -11,7 +11,10 @@ enum StatPeriod {
 }
 
 class StatisticsProvider extends ChangeNotifier {
-  final StatisticsService _service = StatisticsService();
+  final StatisticsService _service;
+
+  StatisticsProvider({StatisticsService? statisticsService})
+      : _service = statisticsService ?? StatisticsService();
 
   StatisticsOverview _overview = StatisticsOverview.empty;
   List<MedicamentStat> _medicaments = [];

@@ -1,10 +1,13 @@
+import 'api_client.dart';
 import 'api_service.dart';
 import '../models/examination.dart';
 import '../models/pagination.dart';
 import '../models/patient_media.dart';
 
 class ExaminationService {
-  final ApiService _api = ApiService();
+  final IApiClient _api;
+
+  ExaminationService({IApiClient? api}) : _api = api ?? ApiService();
 
   Future<Paged<Examination>> list(
     int patientId, {

@@ -7,6 +7,7 @@ import '../config/theme.dart';
 import '../models/profile.dart';
 import '../models/specialty.dart';
 import '../providers/auth_provider.dart';
+import '../services/auth_storage.dart';
 import '../widgets/phone_list_field.dart';
 import '../widgets/signature_pad_dialog.dart';
 import '../widgets/api_error_banner.dart';
@@ -21,12 +22,14 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   late Profile _form;
   bool _loading = false;
+  bool _hasPin = false;
   String _success = '';
   String _error = '';
 
   @override
   void initState() {
     super.initState();
+    _loadPinStatus();
     final auth = context.read<AuthProvider>();
     _form = auth.user != null
         ? Profile(
@@ -53,6 +56,70 @@ class _ProfileScreenState extends State<ProfileScreen> {
               identification: SpecialtyIdentification(),
             ),
           );
+  }
+
+  Future<void> _loadPinStatus() async {
+    final pin = await SecureAuthStorage().getSignaturePin();
+    if (mounted) {
+      setState(() => _hasPin = pin != null && pin.isNotEmpty);
+    }
+  }
+
+  Future<void> _configureSignaturePin() async {
+    final pinController = TextEditingController();
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Configurar PIN de Firma Médica'),
+        content: TextField(
+          controller: pinController,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          maxLength: 6,
+          decoration: const InputDecoration(
+            labelText: 'Nuevo PIN (4 a 6 dígitos)',
+            hintText: 'Ej. 1234',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              final text = pinController.text.trim();
+              if (text.length >= 4 && int.tryParse(text) != null) {
+                Navigator.pop(ctx, true);
+              }
+            },
+            child: const Text('Guardar PIN'),
+          ),
+        ],
+      ),
+    );
+    final entered = pinController.text.trim();
+    pinController.dispose();
+
+    if (saved == true && entered.length >= 4) {
+      await SecureAuthStorage().saveSignaturePin(entered);
+      if (mounted) {
+        setState(() {
+          _hasPin = true;
+          _success = 'PIN de seguridad para firma médica guardado en almacenamiento cifrado.';
+        });
+      }
+    }
+  }
+
+  Future<void> _removeSignaturePin() async {
+    await SecureAuthStorage().clearSignaturePin();
+    if (mounted) {
+      setState(() {
+        _hasPin = false;
+        _success = 'PIN de firma médica eliminado.';
+      });
+    }
   }
 
   Future<void> _handleUpdate() async {
@@ -825,6 +892,36 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildInfoRow('Algoritmo de Hash', 'SHA-256 with RSA'),
           _buildInfoRow('Emisor', 'Sistema CreaMed'),
           _buildInfoRow('Verificación', 'QR Público y Hash Criptográfico'),
+          const Divider(height: 24),
+          Row(
+            children: [
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'PIN Local de Firma Guardada',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                    ),
+                    Text(
+                      'Solicita confirmación de PIN al emitir recetas con firma guardada.',
+                      style: TextStyle(fontSize: 11.5, color: AppTheme.brandTextSecondary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (_hasPin)
+                TextButton(
+                  onPressed: _removeSignaturePin,
+                  child: const Text('Quitar PIN', style: TextStyle(color: AppTheme.brandError)),
+                ),
+              OutlinedButton(
+                onPressed: _configureSignaturePin,
+                child: Text(_hasPin ? 'Cambiar PIN' : 'Configurar PIN'),
+              ),
+            ],
+          ),
         ],
       ),
     );

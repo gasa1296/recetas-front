@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
+import '../services/auth_storage.dart';
 
 class SignatureResult {
   final String signature;
@@ -35,9 +36,12 @@ class SignaturePadDialog extends StatefulWidget {
 class _SignaturePadDialogState extends State<SignaturePadDialog> {
   final _DrawingPointsNotifier _drawingNotifier = _DrawingPointsNotifier();
   final ValueNotifier<bool> _hasDrawnNotifier = ValueNotifier<bool>(false);
+  final TextEditingController _pinController = TextEditingController();
   bool _submitting = false;
   late int _modeIndex; // 0 = Guardada, 1 = Trazar nueva
   late bool _saveToProfile;
+  String? _configuredPin;
+  String _pinError = '';
 
   @override
   void initState() {
@@ -49,11 +53,20 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
     } else {
       _modeIndex = hasSaved ? 0 : 1;
       _saveToProfile = true;
+      _loadConfiguredPin();
+    }
+  }
+
+  Future<void> _loadConfiguredPin() async {
+    final pin = await SecureAuthStorage().getSignaturePin();
+    if (mounted) {
+      setState(() => _configuredPin = pin);
     }
   }
 
   @override
   void dispose() {
+    _pinController.dispose();
     _drawingNotifier.dispose();
     _hasDrawnNotifier.dispose();
     super.dispose();
@@ -327,6 +340,21 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                   style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
                   textAlign: TextAlign.center,
                 ),
+                if (_configuredPin != null && _configuredPin!.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _pinController,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    maxLength: 6,
+                    decoration: InputDecoration(
+                      labelText: 'PIN de seguridad de firma',
+                      hintText: 'Ingrese su PIN configurado',
+                      errorText: _pinError.isEmpty ? null : _pinError,
+                      prefixIcon: const Icon(Icons.lock_outline),
+                    ),
+                  ),
+                ],
               ] else ...[
                 // Drawing Canvas
                 Container(
@@ -473,6 +501,14 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       onPressed: _submitting
                           ? null
                           : () {
+                              if (_configuredPin != null &&
+                                  _configuredPin!.isNotEmpty &&
+                                  _pinController.text.trim() != _configuredPin) {
+                                setState(() {
+                                  _pinError = 'PIN incorrecto para autorizar la firma guardada.';
+                                });
+                                return;
+                              }
                               Navigator.pop(
                                 context,
                                 SignatureResult(

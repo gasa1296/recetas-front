@@ -58,6 +58,12 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  String _encodeRedactedUser(Profile profile) {
+    final map = Map<String, dynamic>.from(profile.toJson());
+    map.remove('saved_signature');
+    return json.encode(map);
+  }
+
   Future<void> login(String email, String password) async {
     _loading = true;
     notifyListeners();
@@ -68,7 +74,7 @@ class AuthProvider extends ChangeNotifier {
       _user = result['profile'] as Profile;
 
       await _api.setToken(_token);
-      await _storage.saveUserJson(json.encode(_user!.toJson()));
+      await _storage.saveUserJson(_encodeRedactedUser(_user!));
     } finally {
       _loading = false;
       notifyListeners();
@@ -85,7 +91,7 @@ class AuthProvider extends ChangeNotifier {
       _user = result['profile'] as Profile;
 
       await _api.setToken(_token);
-      await _storage.saveUserJson(json.encode(_user!.toJson()));
+      await _storage.saveUserJson(_encodeRedactedUser(_user!));
     } finally {
       _loading = false;
       notifyListeners();
@@ -110,7 +116,7 @@ class AuthProvider extends ChangeNotifier {
 
     try {
       _user = await _authService.updateProfile(data);
-      await _storage.saveUserJson(json.encode(_user!.toJson()));
+      await _storage.saveUserJson(_encodeRedactedUser(_user!));
     } finally {
       _loading = false;
       notifyListeners();
@@ -119,7 +125,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> fetchProfile() async {
     _user = await _authService.getProfile();
-    await _storage.saveUserJson(json.encode(_user!.toJson()));
+    await _storage.saveUserJson(_encodeRedactedUser(_user!));
     notifyListeners();
   }
 }

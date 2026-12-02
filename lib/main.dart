@@ -13,6 +13,7 @@ import 'providers/appointments_provider.dart';
 import 'providers/patient_media_provider.dart';
 import 'providers/examinations_provider.dart';
 import 'providers/statistics_provider.dart';
+import 'providers/theme_provider.dart';
 import 'app.dart';
 // ignore: depend_on_referenced_packages
 // import 'package:flutter_driver/driver_extension.dart';
@@ -56,6 +57,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
         ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
         ChangeNotifierProvider(create: (_) => StatisticsProvider()),
+        ChangeNotifierProvider(create: (_) => ThemeProvider()..loadTheme()),
       ],
       child: const CreaMedApp(),
     ),

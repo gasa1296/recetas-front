@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
 
 class AppLayout extends StatefulWidget {
   final Widget child;
@@ -42,13 +43,14 @@ class _AppLayoutState extends State<AppLayout> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final themeProvider = context.watch<ThemeProvider>();
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 1180;
 
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.brandSurface,
+        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
         elevation: 0,
         shadowColor: const Color(0x0A000000),
         surfaceTintColor: Colors.transparent,
@@ -119,7 +121,20 @@ class _AppLayoutState extends State<AppLayout> {
               ),
             ),
 
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+
+          IconButton(
+            icon: Icon(
+              themeProvider.isDarkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              size: 20,
+            ),
+            tooltip: themeProvider.isDarkMode ? 'Modo claro' : 'Modo oscuro',
+            onPressed: () => themeProvider.toggleTheme(),
+          ),
+
+          const SizedBox(width: 4),
 
           // Menú desplegable del Perfil del Médico (sin overflow)
           if (auth.user != null)

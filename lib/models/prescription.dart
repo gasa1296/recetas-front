@@ -1,3 +1,4 @@
+import 'clinical_record.dart';
 import 'patient.dart';
 import 'room.dart';
 import 'specialty.dart';
@@ -31,6 +32,9 @@ class Prescription {
   final Specialty? specialty;
   final User? user;
   final List<PrescriptionMedicament>? medicaments;
+  final bool isControlledPrescription;
+  final List<ClinicalAlert> clinicalAlerts;
+  final List<PrescriptionDispensationSummary> dispensations;
 
   Prescription({
     this.id,
@@ -57,6 +61,9 @@ class Prescription {
     this.specialty,
     this.user,
     this.medicaments,
+    this.isControlledPrescription = false,
+    this.clinicalAlerts = const [],
+    this.dispensations = const [],
   });
 
   PrescriptionStatus get statusEnum => PrescriptionStatus.fromCode(status);
@@ -110,6 +117,17 @@ class Prescription {
               .map((m) => PrescriptionMedicament.fromJson(m))
               .toList()
           : null,
+      isControlledPrescription: json['is_controlled_prescription'] == true,
+      clinicalAlerts: (json['clinical_alerts'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(ClinicalAlert.fromJson)
+              .toList() ??
+          const [],
+      dispensations: (json['dispensations'] as List?)
+              ?.whereType<Map<String, dynamic>>()
+              .map(PrescriptionDispensationSummary.fromJson)
+              .toList() ??
+          const [],
     );
   }
 
@@ -160,6 +178,9 @@ class Prescription {
     Specialty? specialty,
     User? user,
     List<PrescriptionMedicament>? medicaments,
+    bool? isControlledPrescription,
+    List<ClinicalAlert>? clinicalAlerts,
+    List<PrescriptionDispensationSummary>? dispensations,
   }) {
     return Prescription(
       id: id ?? this.id,
@@ -186,6 +207,10 @@ class Prescription {
       specialty: specialty ?? this.specialty,
       user: user ?? this.user,
       medicaments: medicaments ?? this.medicaments,
+      isControlledPrescription:
+          isControlledPrescription ?? this.isControlledPrescription,
+      clinicalAlerts: clinicalAlerts ?? this.clinicalAlerts,
+      dispensations: dispensations ?? this.dispensations,
     );
   }
 }

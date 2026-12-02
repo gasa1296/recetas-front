@@ -169,4 +169,18 @@ class PrescriptionsProvider extends ChangeNotifier {
   Future<Uint8List> getPrescriptionFile(int id) {
     return _prescriptionService.getFile(id);
   }
+
+  Future<Prescription> clonePrescription(int id) async {
+    _loading = true;
+    notifyListeners();
+
+    try {
+      final result = await _prescriptionService.clonePrescription(id);
+      await fetchPrescriptions();
+      return result;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../config/theme.dart';
 import '../../../models/patient.dart';
 
@@ -89,6 +90,13 @@ class PrescriptionPatientCard extends StatelessWidget {
                   color: AppTheme.brandPrimary,
                 ),
               ),
+              const Spacer(),
+              if (p.id != null)
+                TextButton.icon(
+                  onPressed: () => context.go('/patients/${p.id}/record'),
+                  icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                  label: const Text('Expediente 360°', style: TextStyle(fontSize: 12)),
+                ),
             ],
           ),
           const SizedBox(height: 16),

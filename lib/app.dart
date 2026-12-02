@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'config/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/dashboard_screen.dart';
@@ -17,6 +18,7 @@ import 'screens/prescriptions/templates_form_screen.dart';
 import 'screens/appointments/appointments_calendar_screen.dart';
 import 'screens/patients/patient_media_screen.dart';
 import 'screens/patients/patient_examinations_screen.dart';
+import 'screens/patients/patient_clinical_record_screen.dart';
 import 'screens/statistics/prescription_statistics_screen.dart';
 import 'widgets/app_layout.dart';
 
@@ -40,9 +42,12 @@ class _CreaMedAppState extends State<CreaMedApp> {
 
   @override
   Widget build(BuildContext context) {
+    final themeProvider = context.watch<ThemeProvider>();
     return MaterialApp.router(
       title: 'CreaMed',
       theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
+      themeMode: themeProvider.themeMode,
       routerConfig: _router,
       debugShowCheckedModeBanner: false,
     );
@@ -120,6 +125,12 @@ class _CreaMedAppState extends State<CreaMedApp> {
               path: '/patients/:id/examinations',
               builder: (context, state) => PatientExaminationsScreen(
                 initialPatientId: int.tryParse(state.pathParameters['id'] ?? ''),
+              ),
+            ),
+            GoRoute(
+              path: '/patients/:id/record',
+              builder: (context, state) => PatientClinicalRecordScreen(
+                patientId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0,
               ),
             ),
             GoRoute(

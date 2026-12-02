@@ -104,7 +104,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService GET <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response);
+      return _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService GET $path error: $e');
@@ -128,7 +128,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService POST <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response);
+      return _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService POST $path error: $e');
@@ -152,7 +152,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService PUT <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response);
+      return _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService PUT $path error: $e');
@@ -174,7 +174,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService DELETE <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response);
+      return _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService DELETE $path error: $e');
@@ -249,7 +249,7 @@ class ApiService implements IApiClient {
 
       final streamed = await _client.send(request).timeout(ApiConfig.timeout);
       final response = await http.Response.fromStream(streamed);
-      return _handleResponse(response);
+      return _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService POST_MULTIPART $path error: $e');
@@ -259,12 +259,40 @@ class ApiService implements IApiClient {
     }
   }
 
-  Map<String, dynamic> _handleResponse(http.Response response) {
+  Map<String, dynamic> _handleResponse(http.Response response, {String? path}) {
     if (response.statusCode == 401) {
       _token = null;
       _storage.clearAll();
-      _unauthorizedController.add(null);
-      throw ApiException('Sesión expirada', statusCode: 401);
+      final isAuthEndpoint = path == '/auth/login' || path == '/auth/register';
+      if (!isAuthEndpoint) {
+        _unauthorizedController.add(null);
+      }
+
+      String message = isAuthEndpoint
+          ? 'Credenciales inválidas'
+          : 'Sesión expirada o no autorizada';
+      Map<String, dynamic>? errors;
+
+      if (response.body.trim().isNotEmpty) {
+        try {
+          final body = json.decode(response.body) as Map<String, dynamic>;
+          if (body['message'] != null && body['message'].toString().trim().isNotEmpty) {
+            final raw = body['message'].toString().trim();
+            final lower = raw.toLowerCase();
+            if (lower == 'unauthenticated.' || lower == 'unauthenticated') {
+              message = 'Sesión expirada o no autenticada';
+            } else if (lower == 'credentials are invalid' || lower == 'invalid credentials') {
+              message = 'Credenciales inválidas';
+            } else {
+              message = raw;
+            }
+          }
+          if (body['errors'] is Map<String, dynamic>) {
+            errors = body['errors'] as Map<String, dynamic>;
+          }
+        } catch (_) {}
+      }
+      throw ApiException(message, statusCode: 401, errors: errors);
     }
 
     if (response.statusCode == 204 || response.body.trim().isEmpty) {

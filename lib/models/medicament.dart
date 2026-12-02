@@ -4,6 +4,9 @@ class Medicament {
   final String concentration;
   final String type;
   final String group;
+  final String? sanitaryRegistration;
+  final String? presentation;
+  final bool isControlledSubstance;
 
   Medicament({
     required this.id,
@@ -11,6 +14,9 @@ class Medicament {
     required this.concentration,
     required this.type,
     required this.group,
+    this.sanitaryRegistration,
+    this.presentation,
+    this.isControlledSubstance = false,
   });
 
   factory Medicament.fromJson(Map<String, dynamic> json) {
@@ -20,6 +26,9 @@ class Medicament {
       concentration: json['concentration'] ?? '',
       type: json['type'] ?? '',
       group: json['group'] ?? '',
+      sanitaryRegistration: json['sanitary_registration']?.toString(),
+      presentation: json['presentation']?.toString(),
+      isControlledSubstance: json['is_controlled_substance'] == true,
     );
   }
 
@@ -30,6 +39,10 @@ class Medicament {
       'concentration': concentration,
       'type': type,
       'group': group,
+      if (sanitaryRegistration != null)
+        'sanitary_registration': sanitaryRegistration,
+      if (presentation != null) 'presentation': presentation,
+      'is_controlled_substance': isControlledSubstance,
     };
   }
 }
@@ -39,6 +52,8 @@ class PrescriptionMedicament extends Medicament {
   final String frequency;
   final String duration;
   final int? medicamentQuantity;
+  final int dispensedQuantity;
+  final int? remainingQuantity;
   final String? recommendedBrand;
 
   PrescriptionMedicament({
@@ -47,10 +62,15 @@ class PrescriptionMedicament extends Medicament {
     required super.concentration,
     required super.type,
     required super.group,
+    super.sanitaryRegistration,
+    super.presentation,
+    super.isControlledSubstance = false,
     this.dosage = '',
     this.frequency = '',
     this.duration = '',
     this.medicamentQuantity,
+    this.dispensedQuantity = 0,
+    this.remainingQuantity,
     this.recommendedBrand,
   });
 
@@ -61,10 +81,21 @@ class PrescriptionMedicament extends Medicament {
       concentration: json['concentration'] ?? '',
       type: json['type'] ?? '',
       group: json['group'] ?? '',
+      sanitaryRegistration: json['sanitary_registration']?.toString(),
+      presentation: json['presentation']?.toString(),
+      isControlledSubstance: json['is_controlled_substance'] == true,
       dosage: json['dosage'] ?? '',
       frequency: json['frequency'] ?? '',
       duration: json['duration'] ?? '',
-      medicamentQuantity: json['medicament_quantity'] != null ? int.tryParse(json['medicament_quantity'].toString()) : null,
+      medicamentQuantity: json['medicament_quantity'] != null
+          ? int.tryParse(json['medicament_quantity'].toString())
+          : null,
+      dispensedQuantity: json['dispensed_quantity'] != null
+          ? (int.tryParse(json['dispensed_quantity'].toString()) ?? 0)
+          : 0,
+      remainingQuantity: json['remaining_quantity'] != null
+          ? int.tryParse(json['remaining_quantity'].toString())
+          : null,
       recommendedBrand: json['recommended_brand'],
     );
   }
@@ -87,10 +118,15 @@ class PrescriptionMedicament extends Medicament {
     String? concentration,
     String? type,
     String? group,
+    String? sanitaryRegistration,
+    String? presentation,
+    bool? isControlledSubstance,
     String? dosage,
     String? frequency,
     String? duration,
     int? medicamentQuantity,
+    int? dispensedQuantity,
+    int? remainingQuantity,
     String? recommendedBrand,
   }) {
     return PrescriptionMedicament(
@@ -99,10 +135,16 @@ class PrescriptionMedicament extends Medicament {
       concentration: concentration ?? this.concentration,
       type: type ?? this.type,
       group: group ?? this.group,
+      sanitaryRegistration: sanitaryRegistration ?? this.sanitaryRegistration,
+      presentation: presentation ?? this.presentation,
+      isControlledSubstance:
+          isControlledSubstance ?? this.isControlledSubstance,
       dosage: dosage ?? this.dosage,
       frequency: frequency ?? this.frequency,
       duration: duration ?? this.duration,
       medicamentQuantity: medicamentQuantity ?? this.medicamentQuantity,
+      dispensedQuantity: dispensedQuantity ?? this.dispensedQuantity,
+      remainingQuantity: remainingQuantity ?? this.remainingQuantity,
       recommendedBrand: recommendedBrand ?? this.recommendedBrand,
     );
   }

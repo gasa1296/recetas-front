@@ -1,13 +1,16 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
+import '../../models/clinical_record.dart';
 import '../../models/patient.dart';
 import '../../models/prescription.dart';
 import '../../models/room.dart';
 import '../../models/medicament.dart';
 import '../../models/prescription_template.dart';
 import '../../services/patient_service.dart';
+import '../../services/prescription_service.dart';
 import '../../services/room_service.dart';
 import '../../services/general_service.dart';
 import '../../providers/prescriptions_provider.dart';
@@ -17,6 +20,8 @@ import '../../widgets/medicament_selector.dart';
 import '../../widgets/phone_list_field.dart';
 import '../../widgets/api_error_banner.dart';
 import '../patients/patient_examinations_screen.dart';
+import 'widgets/clinical_alerts_banner.dart';
+import 'widgets/medicament_order_row.dart';
 
 class PrescriptionsFormScreen extends StatefulWidget {
   final int? id;
@@ -24,6 +29,7 @@ class PrescriptionsFormScreen extends StatefulWidget {
   final int? patientId;
   final int? roomId;
   final PatientService? patientService;
+  final PrescriptionService? prescriptionService;
   final RoomService? roomService;
   final GeneralService? generalService;
 
@@ -34,6 +40,7 @@ class PrescriptionsFormScreen extends StatefulWidget {
     this.patientId,
     this.roomId,
     this.patientService,
+    this.prescriptionService,
     this.roomService,
     this.generalService,
   });
@@ -44,6 +51,7 @@ class PrescriptionsFormScreen extends StatefulWidget {
 
 class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   late final PatientService _patientService = widget.patientService ?? PatientService();
+  late final PrescriptionService _prescriptionService = widget.prescriptionService ?? PrescriptionService();
   late final RoomService _roomService = widget.roomService ?? RoomService();
   late final GeneralService _generalService = widget.generalService ?? GeneralService();
 
@@ -58,6 +66,8 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   late Patient _patientForm;
   List<Room> _rooms = [];
   Map<String, String> _genders = {};
+  List<ClinicalAlert> _clinicalAlerts = [];
+  Timer? _clinicalCheckTimer;
   bool _loading = false;
   bool _initialized = false;
   String _error = '';
@@ -79,6 +89,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
 
   @override
   void dispose() {
+    _clinicalCheckTimer?.cancel();
     _firstNameController.dispose();
     _lastNameController.dispose();
     _emailController.dispose();
@@ -86,6 +97,32 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     _systolicController.dispose();
     _diastolicController.dispose();
     super.dispose();
+  }
+
+  void _scheduleClinicalCheck() {
+    _clinicalCheckTimer?.cancel();
+    final ids = (_form.medicaments ?? []).map((m) => m.id).where((id) => id > 0).toList();
+    if (ids.isEmpty) {
+      if (_clinicalAlerts.isNotEmpty && mounted) {
+        setState(() => _clinicalAlerts = []);
+      }
+      return;
+    }
+
+    _clinicalCheckTimer = Timer(const Duration(milliseconds: 350), () async {
+      try {
+        final result = await _prescriptionService.clinicalCheck(
+          patientId: _form.patientId,
+          allergy: _form.allergy,
+          medicamentIds: ids,
+        );
+        if (mounted) {
+          setState(() => _clinicalAlerts = result.alerts);
+        }
+      } catch (_) {
+        // Las alertas en tiempo real son informativas y no deben bloquear la captura.
+      }
+    });
   }
 
   void _setPatientForm(Patient patient) {
@@ -192,6 +229,9 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
             concentration: med.concentration,
             type: med.type,
             group: med.group,
+            sanitaryRegistration: med.sanitaryRegistration,
+            presentation: med.presentation,
+            isControlledSubstance: med.isControlledSubstance,
             dosage: '',
             frequency: '',
             duration: '',
@@ -199,12 +239,14 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         ],
       );
     });
+    _scheduleClinicalCheck();
   }
 
   void _removeMedicament(int index) {
     final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
     meds.removeAt(index);
     setState(() => _form = _form.copyWith(medicaments: meds));
+    _scheduleClinicalCheck();
   }
 
   Future<void> _applyTemplateById(int templateId) async {
@@ -667,13 +709,26 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         return _buildSection(
           title: 'Paciente',
           action: _form.patientId != null
-              ? TextButton.icon(
-                  onPressed: _viewPatientExaminations,
-                  icon: const Icon(Icons.biotech, size: 16),
-                  label: const Text('Consultar Exámenes Previos'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppTheme.brandPrimary,
-                  ),
+              ? Wrap(
+                  spacing: 6,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => context.go('/patients/${_form.patientId}/record'),
+                      icon: const Icon(Icons.folder_shared_outlined, size: 16),
+                      label: const Text('Expediente 360°'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.brandAccent,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: _viewPatientExaminations,
+                      icon: const Icon(Icons.biotech, size: 16),
+                      label: const Text('Consultar Exámenes Previos'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppTheme.brandPrimary,
+                      ),
+                    ),
+                  ],
                 )
               : null,
           children: [
@@ -834,6 +889,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
             controller: controller,
             initialValue: controller == null ? value : null,
             onChanged: onChanged,
+            onSaved: (v) => onChanged(v ?? ''),
             decoration: InputDecoration(
               suffixText: unit,
             ),
@@ -850,7 +906,11 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         _buildLabel('Alergia'),
         TextFormField(
           initialValue: _form.allergy,
-          onChanged: (v) => _form = _form.copyWith(allergy: v),
+          onChanged: (v) {
+            _form = _form.copyWith(allergy: v);
+            _scheduleClinicalCheck();
+          },
+          onSaved: (v) => _form = _form.copyWith(allergy: v ?? ''),
         ),
         const SizedBox(height: 12),
         _buildLabel('Diagnóstico', required: true),
@@ -858,6 +918,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           initialValue: _form.diagnostic,
           maxLines: 2,
           onChanged: (v) => _form = _form.copyWith(diagnostic: v),
+          onSaved: (v) => _form = _form.copyWith(diagnostic: v ?? ''),
           validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
         ),
         const SizedBox(height: 12),
@@ -866,6 +927,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           initialValue: _form.diet,
           maxLines: 2,
           onChanged: (v) => _form = _form.copyWith(diet: v),
+          onSaved: (v) => _form = _form.copyWith(diet: v ?? ''),
         ),
       ],
     );
@@ -875,12 +937,16 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     return _buildSection(
       title: 'Órdenes de medicamentos',
       children: [
+        if (_clinicalAlerts.isNotEmpty) ...[
+          ClinicalAlertsBanner(alerts: _clinicalAlerts),
+          const SizedBox(height: 12),
+        ],
         MedicamentSelector(onSelected: _addMedicament),
         const SizedBox(height: 16),
         ...(_form.medicaments ?? []).asMap().entries.map((entry) {
           final i = entry.key;
           final med = entry.value;
-          return _MedicamentRowItem(
+          return MedicamentOrderRow(
             key: ValueKey('med_${med.id}_$i'),
             index: i,
             med: med,
@@ -901,132 +967,6 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _MedicamentRowItem extends StatelessWidget {
-  final int index;
-  final PrescriptionMedicament med;
-  final ValueChanged<PrescriptionMedicament> onChanged;
-  final VoidCallback onRemove;
-
-  const _MedicamentRowItem({
-    super.key,
-    required this.index,
-    required this.med,
-    required this.onChanged,
-    required this.onRemove,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(bottom: 16),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${med.activeIngredient} ${med.type} ${med.concentration}',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    SizedBox(
-                      width: 120,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Marca', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                          TextFormField(
-                            initialValue: med.recommendedBrand,
-                            onChanged: (v) => onChanged(med.copyWith(recommendedBrand: v)),
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 100,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Cantidad *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                          TextFormField(
-                            initialValue: med.medicamentQuantity?.toString() ?? '',
-                            keyboardType: TextInputType.number,
-                            onChanged: (v) => onChanged(med.copyWith(medicamentQuantity: int.tryParse(v.trim()))),
-                            validator: (v) {
-                              if (v == null || v.trim().isEmpty) return 'Requerido';
-                              final n = int.tryParse(v.trim());
-                              if (n == null || n < 0) return 'Inválido';
-                              return null;
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 100,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Dosificación *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                          TextFormField(
-                            initialValue: med.dosage,
-                            onChanged: (v) => onChanged(med.copyWith(dosage: v)),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 110,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Frecuencia *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                          TextFormField(
-                            initialValue: med.frequency,
-                            onChanged: (v) => onChanged(med.copyWith(frequency: v)),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(
-                      width: 100,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Duración *', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF6B7280))),
-                          TextFormField(
-                            initialValue: med.duration,
-                            onChanged: (v) => onChanged(med.copyWith(duration: v)),
-                            validator: (v) => (v == null || v.trim().isEmpty) ? 'Requerido' : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            icon: const Icon(Icons.close, size: 20, color: AppTheme.brandError),
-            onPressed: onRemove,
-          ),
-        ],
-      ),
     );
   }
 }

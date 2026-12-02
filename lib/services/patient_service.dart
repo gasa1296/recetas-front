@@ -1,5 +1,6 @@
 import 'api_client.dart';
 import 'api_service.dart';
+import '../models/clinical_record.dart';
 import '../models/pagination.dart';
 import '../models/patient.dart';
 
@@ -34,5 +35,12 @@ class PatientService {
 
   Future<void> delete(dynamic id) async {
     await _api.delete('/patients/$id');
+  }
+
+  Future<PatientClinicalRecord> getClinicalRecord(dynamic patientId) async {
+    final response = await _api.get('/patients/$patientId/clinical-record');
+    return PatientClinicalRecord.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? <String, dynamic>{},
+    );
   }
 }

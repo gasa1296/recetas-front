@@ -357,5 +357,57 @@ void main() {
       expect(find.text('Saturación (%)'), findsOneWidget);
       expect(find.text('PPM (ppm)'), findsOneWidget);
     });
+
+    testWidgets('Case 3E: PrescriptionsForm preserves all medicament fields when editing in sequence', (tester) async {
+      final fakeApi = FakeApiService();
+      fakeApi.responses['/prescriptions/10'] = {
+        'data': {
+          'id': 10,
+          'patient_id': 1,
+          'room_id': 1,
+          'medicaments': [
+            {
+              'id': 40,
+              'active_ingredient': 'ACETAMINOFEN',
+              'concentration': '100 mg',
+              'type': 'Solucion oral',
+              'group': 'Analgesico',
+              'dosage': '',
+              'frequency': '',
+              'duration': '',
+              'medicament_quantity': null,
+              'recommended_brand': null,
+            }
+          ],
+        }
+      };
+      ApiService.testInstance = fakeApi;
+
+      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen(id: 10))));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('ACETAMINOFEN'), findsOneWidget);
+
+      Finder fieldForLabel(String label) {
+        return find.descendant(
+          of: find.ancestor(of: find.text(label), matching: find.byType(SizedBox)).first,
+          matching: find.byType(TextFormField),
+        );
+      }
+
+      await tester.enterText(fieldForLabel('Cantidad *'), '2');
+      await tester.enterText(fieldForLabel('Dosificación *'), '12 gotas');
+      await tester.enterText(fieldForLabel('Frecuencia *'), 'cada 8 horas');
+      await tester.enterText(fieldForLabel('Duración *'), '3 días');
+      await tester.enterText(fieldForLabel('Marca'), 'Tempra');
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('2'), findsOneWidget);
+      expect(find.text('12 gotas'), findsOneWidget);
+      expect(find.text('cada 8 horas'), findsOneWidget);
+      expect(find.text('3 días'), findsOneWidget);
+      expect(find.text('Tempra'), findsOneWidget);
+    });
   });
 }

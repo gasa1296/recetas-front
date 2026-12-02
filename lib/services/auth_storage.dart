@@ -12,6 +12,10 @@ abstract class IAuthStorage {
   Future<void> saveUserJson(String userJson);
   Future<void> clearUser();
 
+  Future<String?> getSignaturePin();
+  Future<void> saveSignaturePin(String pin);
+  Future<void> clearSignaturePin();
+
   Future<void> clearAll();
 }
 
@@ -20,11 +24,15 @@ abstract class IAuthStorage {
 class SecureAuthStorage implements IAuthStorage {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
+  static const String _pinKey = 'auth_signature_pin';
 
   final FlutterSecureStorage _secureStorage;
+  final bool allowInsecureFallback;
 
-  SecureAuthStorage({FlutterSecureStorage? secureStorage})
-      : _secureStorage = secureStorage ??
+  SecureAuthStorage({
+    FlutterSecureStorage? secureStorage,
+    this.allowInsecureFallback = false,
+  }) : _secureStorage = secureStorage ??
             const FlutterSecureStorage(
               aOptions: AndroidOptions(resetOnError: true),
               iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock),
@@ -46,7 +54,9 @@ class SecureAuthStorage implements IAuthStorage {
       }
       return null;
     } catch (_) {
-      // Fallback a SharedPreferences si el entorno no admite keystore (ej. testing)
+      if (!allowInsecureFallback) {
+        return null;
+      }
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_tokenKey);
     }
@@ -59,6 +69,9 @@ class SecureAuthStorage implements IAuthStorage {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_tokenKey);
     } catch (_) {
+      if (!allowInsecureFallback) {
+        rethrow;
+      }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_tokenKey, token);
     }
@@ -88,6 +101,9 @@ class SecureAuthStorage implements IAuthStorage {
       }
       return null;
     } catch (_) {
+      if (!allowInsecureFallback) {
+        return null;
+      }
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_userKey);
     }
@@ -100,6 +116,9 @@ class SecureAuthStorage implements IAuthStorage {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_userKey);
     } catch (_) {
+      if (!allowInsecureFallback) {
+        rethrow;
+      }
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_userKey, userJson);
     }
@@ -115,6 +134,37 @@ class SecureAuthStorage implements IAuthStorage {
   }
 
   @override
+  Future<String?> getSignaturePin() async {
+    try {
+      return await _secureStorage.read(key: _pinKey);
+    } catch (_) {
+      if (!allowInsecureFallback) return null;
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getString(_pinKey);
+    }
+  }
+
+  @override
+  Future<void> saveSignaturePin(String pin) async {
+    try {
+      await _secureStorage.write(key: _pinKey, value: pin);
+    } catch (_) {
+      if (!allowInsecureFallback) rethrow;
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pinKey, pin);
+    }
+  }
+
+  @override
+  Future<void> clearSignaturePin() async {
+    try {
+      await _secureStorage.delete(key: _pinKey);
+    } catch (_) {}
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pinKey);
+  }
+
+  @override
   Future<void> clearAll() async {
     try {
       await _secureStorage.deleteAll();
@@ -122,6 +172,7 @@ class SecureAuthStorage implements IAuthStorage {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
+    await prefs.remove(_pinKey);
   }
 }
 
@@ -129,6 +180,7 @@ class SecureAuthStorage implements IAuthStorage {
 class SharedPrefsAuthStorage implements IAuthStorage {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'auth_user';
+  static const String _pinKey = 'auth_signature_pin';
 
   @override
   Future<String?> getToken() async {
@@ -167,10 +219,29 @@ class SharedPrefsAuthStorage implements IAuthStorage {
   }
 
   @override
+  Future<String?> getSignaturePin() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_pinKey);
+  }
+
+  @override
+  Future<void> saveSignaturePin(String pin) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pinKey, pin);
+  }
+
+  @override
+  Future<void> clearSignaturePin() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_pinKey);
+  }
+
+  @override
   Future<void> clearAll() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userKey);
+    await prefs.remove(_pinKey);
   }
 }
 
@@ -178,10 +249,15 @@ class SharedPrefsAuthStorage implements IAuthStorage {
 class InMemoryAuthStorage implements IAuthStorage {
   String? _token;
   String? _userJson;
+  String? _signaturePin;
 
-  InMemoryAuthStorage({String? initialToken, String? initialUserJson})
-      : _token = initialToken,
-        _userJson = initialUserJson;
+  InMemoryAuthStorage({
+    String? initialToken,
+    String? initialUserJson,
+    String? initialSignaturePin,
+  })  : _token = initialToken,
+        _userJson = initialUserJson,
+        _signaturePin = initialSignaturePin;
 
   @override
   Future<String?> getToken() async => _token;
@@ -202,8 +278,18 @@ class InMemoryAuthStorage implements IAuthStorage {
   Future<void> clearUser() async => _userJson = null;
 
   @override
+  Future<String?> getSignaturePin() async => _signaturePin;
+
+  @override
+  Future<void> saveSignaturePin(String pin) async => _signaturePin = pin;
+
+  @override
+  Future<void> clearSignaturePin() async => _signaturePin = null;
+
+  @override
   Future<void> clearAll() async {
     _token = null;
     _userJson = null;
+    _signaturePin = null;
   }
 }

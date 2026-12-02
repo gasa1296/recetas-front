@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'api_client.dart';
 import 'api_service.dart';
+import '../models/clinical_record.dart';
 import '../models/pagination.dart';
 import '../models/prescription.dart';
 
@@ -64,5 +65,25 @@ class PrescriptionService {
 
   Future<void> resend(dynamic id) async {
     await _api.post('/prescriptions/$id/resend');
+  }
+
+  Future<Prescription> clonePrescription(dynamic id) async {
+    final response = await _api.post('/prescriptions/$id/clone');
+    return Prescription.fromJson(response['data']);
+  }
+
+  Future<ClinicalCheckResult> clinicalCheck({
+    int? patientId,
+    String? allergy,
+    required List<int> medicamentIds,
+  }) async {
+    final response = await _api.post('/prescriptions/clinical-check', body: {
+      'patient_id': ?patientId,
+      if (allergy != null && allergy.trim().isNotEmpty) 'allergy': allergy.trim(),
+      'medicament_ids': medicamentIds,
+    });
+    return ClinicalCheckResult.fromJson(
+      (response['data'] as Map<String, dynamic>?) ?? <String, dynamic>{},
+    );
   }
 }

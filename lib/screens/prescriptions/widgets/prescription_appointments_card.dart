@@ -54,13 +54,15 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -80,31 +82,30 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                     width: 4,
                     height: 20,
                     decoration: BoxDecoration(
-                      color: AppTheme.brandPrimary,
+                      color: palette.primary,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
-                  const Text(
+                  Text(
                     'Citas Programadas y Consultas de Control',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.brandPrimary,
+                      color: palette.textPrimary,
                     ),
                   ),
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                     decoration: BoxDecoration(
-                      color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                      color: palette.accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       '${appointments.length} cita(s)',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandAccent,
+                        color: palette.accent,
                       ),
                     ),
                   ),
@@ -115,14 +116,11 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                 icon: const Icon(Icons.add, size: 16),
                 label: const Text('Programar Cita de Control'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.brandAccent,
+                  backgroundColor: palette.accent,
                   foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
-                  textStyle: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.bold),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                 ),
               ),
             ],
@@ -138,28 +136,25 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
+                color: palette.surfaceMuted,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.event_available_outlined,
-                      size: 32, color: AppTheme.brandSecondary),
+                  Icon(Icons.event_available_outlined, size: 32, color: palette.textSecondary),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'No hay citas de control o seguimiento programadas para este paciente.',
-                    style: TextStyle(
-                        fontSize: 13, color: AppTheme.brandTextSecondary),
+                    style: TextStyle(fontSize: 13, color: palette.textSecondary),
+                    textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
                     onPressed: onSchedule,
                     icon: const Icon(Icons.calendar_month, size: 16),
                     label: const Text('Agendar Primera Cita de Control'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.brandPrimary,
-                    ),
+                    style: OutlinedButton.styleFrom(foregroundColor: palette.textPrimary),
                   ),
                 ],
               ),
@@ -171,9 +166,9 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                   margin: const EdgeInsets.only(bottom: 12),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
+                    color: palette.surfaceMuted,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.brandBorder),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -181,11 +176,10 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: AppTheme.brandAccent.withValues(alpha: 0.1),
+                          color: palette.accent.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.calendar_today,
-                            size: 20, color: AppTheme.brandAccent),
+                        child: Icon(Icons.calendar_today, size: 20, color: palette.accent),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -197,10 +191,10 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     _formatDate(app.startsAt),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandPrimary,
+                                      color: palette.textPrimary,
                                     ),
                                   ),
                                 ),
@@ -208,52 +202,41 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                               ],
                             ),
                             const SizedBox(height: 4),
-                            Row(
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
                               children: [
-                                if (app.room != null) ...[
-                                  const Icon(Icons.meeting_room_outlined,
-                                      size: 14,
-                                      color: AppTheme.brandSecondary),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    app.room!.name,
-                                    style: const TextStyle(
-                                        fontSize: 12,
-                                        color: AppTheme.brandTextSecondary),
+                                if (app.room != null)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.meeting_room_outlined, size: 14, color: palette.textSecondary),
+                                      const SizedBox(width: 4),
+                                      Text(app.room!.name, style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+                                    ],
                                   ),
-                                  const SizedBox(width: 12),
-                                ],
-                                const Icon(Icons.timer_outlined,
-                                    size: 14, color: AppTheme.brandSecondary),
-                                const SizedBox(width: 4),
-                                Text(
-                                  '${app.durationMinutes} minutos',
-                                  style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppTheme.brandTextSecondary),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.timer_outlined, size: 14, color: palette.textSecondary),
+                                    const SizedBox(width: 4),
+                                    Text('${app.durationMinutes} minutos', style: TextStyle(fontSize: 12, color: palette.textSecondary)),
+                                  ],
                                 ),
                               ],
                             ),
-                            if (app.reason != null &&
-                                app.reason!.isNotEmpty) ...[
+                            if (app.reason != null && app.reason!.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Text(
                                 'Motivo: ${app.reason!}',
-                                style: const TextStyle(
-                                    fontSize: 13,
-                                    color: AppTheme.brandText,
-                                    fontWeight: FontWeight.w500),
+                                style: TextStyle(fontSize: 13, color: palette.textPrimary, fontWeight: FontWeight.w500),
                               ),
                             ],
                             if (app.notes != null && app.notes!.isNotEmpty) ...[
                               const SizedBox(height: 4),
                               Text(
                                 'Notas: ${app.notes!}',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppTheme.brandSecondary,
-                                  fontStyle: FontStyle.italic,
-                                ),
+                                style: TextStyle(fontSize: 12, color: palette.textSecondary, fontStyle: FontStyle.italic),
                               ),
                             ],
                           ],
@@ -262,25 +245,14 @@ class PrescriptionAppointmentsCard extends StatelessWidget {
                       const SizedBox(width: 8),
                       PopupMenuButton<String>(
                         tooltip: 'Actualizar estado',
-                        icon: const Icon(Icons.more_vert,
-                            size: 18, color: AppTheme.brandSecondary),
-                        onSelected: (newStatus) =>
-                            onUpdateStatus(app, newStatus),
+                        icon: Icon(Icons.more_vert, size: 18, color: palette.textSecondary),
+                        onSelected: (newStatus) => onUpdateStatus(app, newStatus),
                         itemBuilder: (ctx) => const [
-                          PopupMenuItem(
-                              value: 'confirmed',
-                              child: Text('Confirmar Cita')),
-                          PopupMenuItem(
-                              value: 'in_waiting_room',
-                              child: Text('En Sala de Espera')),
-                          PopupMenuItem(
-                              value: 'in_consultation',
-                              child: Text('En Consulta')),
-                          PopupMenuItem(
-                              value: 'completed',
-                              child: Text('Marcar Completada')),
-                          PopupMenuItem(
-                              value: 'cancelled', child: Text('Cancelar Cita')),
+                          PopupMenuItem(value: 'confirmed', child: Text('Confirmar Cita')),
+                          PopupMenuItem(value: 'in_waiting_room', child: Text('En Sala de Espera')),
+                          PopupMenuItem(value: 'in_consultation', child: Text('En Consulta')),
+                          PopupMenuItem(value: 'completed', child: Text('Marcar Completada')),
+                          PopupMenuItem(value: 'cancelled', child: Text('Cancelar Cita')),
                         ],
                       ),
                     ],

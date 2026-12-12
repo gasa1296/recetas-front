@@ -92,6 +92,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
       try {
         await provider.uploadMedia(
           bytes: result.bytes,
+          filePath: result.filePath,
           filename: result.filename,
           category: result.category,
           title: result.title,
@@ -139,6 +140,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Future<void> _deleteMedia(PatientMedia media) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -147,7 +149,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.brandError, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: palette.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -238,6 +240,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Widget _buildHeader(PatientMediaProvider provider) {
+    final palette = context.palette;
     final imagesCount = provider.items.where((m) => m.isImage).length;
 
     return LayoutBuilder(
@@ -246,9 +249,9 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,19 +260,19 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'EXPEDIENTE MULTIMEDIA',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandSecondary,
+                        color: palette.textSecondary,
                         letterSpacing: 1.5,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Fotografías, RX y Videos Clínicos',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                     ),
                   ],
                 ),
@@ -284,8 +287,8 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                         icon: const Icon(Icons.compare, size: 18),
                         label: const Text('Antes y Después'),
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: AppTheme.brandPrimary,
-                          side: const BorderSide(color: AppTheme.brandPrimary),
+                          foregroundColor: palette.primary,
+                          side: BorderSide(color: palette.primary),
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         ),
                       ),
@@ -294,7 +297,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                       icon: const Icon(Icons.cloud_upload, size: 18),
                       label: const Text('Cargar Archivo'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       ),
@@ -308,19 +311,19 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'EXPEDIENTE MULTIMEDIA',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandSecondary,
+                            color: palette.textSecondary,
                             letterSpacing: 1.5,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Fotografías, RX y Videos Clínicos',
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
                         ),
                       ],
                     ),
@@ -332,8 +335,8 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                             icon: const Icon(Icons.compare, size: 18),
                             label: const Text('Antes y Después'),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.brandPrimary,
-                              side: const BorderSide(color: AppTheme.brandPrimary),
+                              foregroundColor: palette.primary,
+                              side: BorderSide(color: palette.primary),
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             ),
                           ),
@@ -343,7 +346,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                           icon: const Icon(Icons.cloud_upload, size: 18),
                           label: const Text('Cargar Archivo'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
+                            backgroundColor: palette.accent,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                           ),
@@ -356,7 +359,6 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
-              // Patient selector and quick stats
               Wrap(
                 spacing: 12,
                 runSpacing: 10,
@@ -366,9 +368,9 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
+                      Icon(Icons.person_pin, color: palette.accent, size: 22),
                       const SizedBox(width: 8),
-                      const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary)),
                       const SizedBox(width: 8),
                       if (_loadingPatients)
                         const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -436,6 +438,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Widget _buildFilterChips(PatientMediaProvider provider) {
+    final palette = context.palette;
     final categories = [
       {'label': 'Todas las categorías', 'value': null},
       {'label': 'Radiografías / Tomografías', 'value': 'rx'},
@@ -456,10 +459,10 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
               label: Text(cat['label'] as String),
               selected: isSelected,
               onSelected: (_) => provider.setCategoryFilter(cat['value']),
-              selectedColor: AppTheme.brandAccent.withValues(alpha: 0.15),
-              checkmarkColor: AppTheme.brandAccent,
+              selectedColor: palette.accent.withValues(alpha: 0.15),
+              checkmarkColor: palette.accent,
               labelStyle: TextStyle(
-                color: isSelected ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                color: isSelected ? palette.accent : palette.textSecondary,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -497,21 +500,15 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Widget _buildMediaCard(PatientMedia media) {
+    final palette = context.palette;
     final dateStr = media.createdAt != null ? DateFormat('dd/MM/yyyy').format(media.createdAt!) : '--/--/----';
     final badgeColor = _getCategoryBadgeColor(media.category);
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -601,13 +598,13 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                     Expanded(
                       child: Text(
                         media.title ?? media.filename,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                      icon: Icon(Icons.delete_outline, size: 18, color: palette.error),
                       tooltip: 'Eliminar',
                       onPressed: () => _deleteMedia(media),
                       padding: EdgeInsets.zero,
@@ -618,9 +615,9 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                 const SizedBox(height: 4),
                 Row(
                   children: [
-                    Text(dateStr, style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary)),
+                    Text(dateStr, style: TextStyle(fontSize: 11, color: palette.textSecondary)),
                     const Spacer(),
-                    Text(media.humanSize ?? '', style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary)),
+                    Text(media.humanSize ?? '', style: TextStyle(fontSize: 11, color: palette.textSecondary)),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -631,8 +628,8 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
                     icon: const Icon(Icons.zoom_in, size: 16),
                     label: const Text('Inspeccionar'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF1F5F9),
-                      foregroundColor: AppTheme.brandPrimary,
+                      backgroundColor: palette.surfaceMuted,
+                      foregroundColor: palette.primary,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
@@ -648,26 +645,28 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
   }
 
   Widget _buildEmptyState() {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.photo_library_outlined, size: 54, color: AppTheme.brandSecondary),
+          Icon(Icons.photo_library_outlined, size: 54, color: palette.textSecondary),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Sin archivos multimedia registrados',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.brandText),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: palette.textPrimary),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'No se encontraron radiografías, fotos de lesiones o videos para este paciente con los filtros seleccionados.',
-            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -676,7 +675,7 @@ class _PatientMediaScreenState extends State<PatientMediaScreen> {
             icon: const Icon(Icons.cloud_upload, size: 18),
             label: const Text('Subir Primer Archivo'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
             ),
           ),

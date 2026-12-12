@@ -116,13 +116,15 @@ void main() {
 
     test('InMemoryAuthStorage persists and clears signature PIN cleanly', () async {
       final storage = InMemoryAuthStorage();
-      expect(await storage.getSignaturePin(), isNull);
+      expect(await storage.hasSignaturePin(), isFalse);
 
       await storage.saveSignaturePin('4321');
-      expect(await storage.getSignaturePin(), '4321');
+      expect(await storage.hasSignaturePin(), isTrue);
+      expect(await storage.verifySignaturePin('4321'), isTrue);
+      expect(await storage.verifySignaturePin('9999'), isFalse);
 
       await storage.clearSignaturePin();
-      expect(await storage.getSignaturePin(), isNull);
+      expect(await storage.hasSignaturePin(), isFalse);
     });
   });
 }

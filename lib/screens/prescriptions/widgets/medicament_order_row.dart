@@ -87,14 +87,15 @@ class _MedicamentOrderRowState extends State<MedicamentOrderRow> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isControlled = widget.med.isControlledSubstance ||
         widget.med.group.toLowerCase().contains('ansiolitico');
 
     return Container(
       padding: const EdgeInsets.only(bottom: 16),
       margin: const EdgeInsets.only(bottom: 12),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFFF1F5F9))),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.border)),
       ),
       child: Row(
         children: [
@@ -109,10 +110,10 @@ class _MedicamentOrderRowState extends State<MedicamentOrderRow> {
                   children: [
                     Text(
                       '${widget.med.activeIngredient} ${widget.med.type} ${widget.med.concentration}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                        color: palette.textPrimary,
                       ),
                     ),
                     if (isControlled)
@@ -120,16 +121,16 @@ class _MedicamentOrderRowState extends State<MedicamentOrderRow> {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7),
+                          color: palette.warningBg,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0xFFF59E0B)),
+                          border: Border.all(color: palette.warning),
                         ),
-                        child: const Text(
+                        child: Text(
                           'Sustancia Controlada',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF92400E),
+                            color: palette.warning,
                           ),
                         ),
                       ),
@@ -254,7 +255,7 @@ class _MedicamentOrderRowState extends State<MedicamentOrderRow> {
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.close, size: 20, color: AppTheme.brandError),
+            icon: Icon(Icons.close, size: 20, color: palette.error),
             onPressed: widget.onRemove,
           ),
         ],

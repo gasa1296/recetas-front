@@ -114,6 +114,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   }
 
   Future<void> _cancelAppointment(Appointment app) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -122,7 +123,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.brandError, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: palette.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Sí, Cancelar Cita'),
           ),
@@ -231,6 +232,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   }
 
   Widget _buildHeader(AppointmentsProvider provider, bool isToday) {
+    final palette = context.palette;
     final dateFormatted = _formatHeaderDate(provider.selectedDate);
 
     return LayoutBuilder(
@@ -240,9 +242,9 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -257,19 +259,19 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                         children: [
                           Text(
                             'AGENDA CLÍNICA',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: palette.textSecondary, letterSpacing: 1.5),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Citas y Consultas',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       onPressed: _openCreateModal,
-                      icon: const Icon(Icons.add_circle, color: AppTheme.brandPrimary, size: 32),
+                      icon: Icon(Icons.add_circle, color: palette.accent, size: 32),
                       tooltip: 'Programar Cita',
                     ),
                   ],
@@ -283,12 +285,12 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       children: [
                         Text(
                           'AGENDA CLÍNICA',
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: palette.textSecondary, letterSpacing: 1.5),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Citas y Consultas',
-                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                          style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: palette.primary),
                         ),
                       ],
                     ),
@@ -297,7 +299,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Programar Cita'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       ),
@@ -308,7 +310,6 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
-              // Date navigator row
               if (isMobile) ...[
                 Row(
                   children: [
@@ -340,17 +341,17 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
                           child: Row(
                             children: [
-                              const Icon(Icons.calendar_month, color: AppTheme.brandAccent, size: 18),
+                              Icon(Icons.calendar_month, color: palette.accent, size: 18),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   dateFormatted.toUpperCase(),
-                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: AppTheme.brandText),
+                                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: palette.textPrimary),
                                   overflow: TextOverflow.ellipsis,
                                   maxLines: 1,
                                 ),
                               ),
-                              const Icon(Icons.arrow_drop_down, color: AppTheme.brandSecondary, size: 18),
+                              Icon(Icons.arrow_drop_down, color: palette.textSecondary, size: 18),
                             ],
                           ),
                         ),
@@ -361,7 +362,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                 const SizedBox(height: 8),
                 Text(
                   '${provider.items.length} cita(s) agendada(s)',
-                  style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                  style: TextStyle(fontSize: 12, color: palette.textSecondary, fontWeight: FontWeight.w500),
                 ),
               ] else ...[
                 Row(
@@ -391,13 +392,13 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         child: Row(
                           children: [
-                            const Icon(Icons.calendar_month, color: AppTheme.brandAccent, size: 20),
+                            Icon(Icons.calendar_month, color: palette.accent, size: 20),
                             const SizedBox(width: 8),
                             Text(
                               dateFormatted.toUpperCase(),
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                             ),
-                            const Icon(Icons.arrow_drop_down, color: AppTheme.brandSecondary),
+                            Icon(Icons.arrow_drop_down, color: palette.textSecondary),
                           ],
                         ),
                       ),
@@ -405,7 +406,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                     const Spacer(),
                     Text(
                       '${provider.items.length} cita(s) agendada(s)',
-                      style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 13, color: palette.textSecondary, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -418,6 +419,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   }
 
   Widget _buildFilterChips(AppointmentsProvider provider) {
+    final palette = context.palette;
     final filters = [
       {'label': 'Todas', 'value': null},
       {'label': 'Programadas', 'value': 'scheduled'},
@@ -438,10 +440,10 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
               label: Text(f['label'] as String),
               selected: isSelected,
               onSelected: (_) => provider.setStatusFilter(f['value']),
-              selectedColor: AppTheme.brandAccent.withValues(alpha: 0.15),
-              checkmarkColor: AppTheme.brandAccent,
+              selectedColor: palette.accent.withValues(alpha: 0.15),
+              checkmarkColor: palette.accent,
               labelStyle: TextStyle(
-                color: isSelected ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                color: isSelected ? palette.accent : palette.textSecondary,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -452,6 +454,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   }
 
   Widget _buildAppointmentCard(Appointment app) {
+    final palette = context.palette;
     final startTimeStr = app.startsAt != null ? DateFormat('HH:mm').format(app.startsAt!) : '--:--';
     final endTimeStr = app.endsAt != null ? DateFormat('HH:mm').format(app.endsAt!) : '--:--';
     final patientName = app.patient != null ? '${app.patient!.firstName} ${app.patient!.lastName}' : 'Paciente #${app.patientId}';
@@ -460,16 +463,9 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -477,30 +473,28 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Time badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Column(
                   children: [
-                    const Icon(Icons.access_time, size: 16, color: AppTheme.brandPrimaryLight),
+                    Icon(Icons.access_time, size: 16, color: palette.accent),
                     const SizedBox(height: 4),
                     Text(
                       startTimeStr,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: palette.primary),
                     ),
                     Text(
                       endTimeStr,
-                      style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                      style: TextStyle(fontSize: 11, color: palette.textSecondary),
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: 16),
-              // Patient info & Reason
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -517,7 +511,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                             Flexible(
                               child: Text(
                                 patientName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandText),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: palette.textPrimary),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -526,7 +520,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                               const SizedBox(width: 6),
                               Text(
                                 '· ${app.patient!.identification}',
-                                style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                                style: TextStyle(fontSize: 12, color: palette.textSecondary),
                               ),
                             ],
                           ],
@@ -552,11 +546,11 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.location_on_outlined, size: 14, color: AppTheme.brandSecondary),
+                          Icon(Icons.location_on_outlined, size: 14, color: palette.textSecondary),
                           const SizedBox(width: 4),
                           Text(
                             app.room!.name,
-                            style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                            style: TextStyle(fontSize: 12, color: palette.textSecondary),
                           ),
                         ],
                       ),
@@ -565,14 +559,14 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       const SizedBox(height: 8),
                       Text(
                         'Motivo: ${app.reason}',
-                        style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                        style: TextStyle(fontSize: 13, color: palette.textSecondary),
                       ),
                     ],
                     if (app.notes != null && app.notes!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
                         'Notas: ${app.notes}',
-                        style: const TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: Color(0xFF64748B)),
+                        style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: palette.textSecondary),
                       ),
                     ],
                   ],
@@ -640,7 +634,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       icon: const Icon(Icons.description, size: 18),
                       label: const Text('Emitir Récipe'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       ),
@@ -662,7 +656,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                 children: [
                   if (app.patientId != null) ...[
                     IconButton(
-                      icon: const Icon(Icons.photo_library_outlined, size: 18, color: AppTheme.brandPrimaryLight),
+                      icon: Icon(Icons.photo_library_outlined, size: 18, color: palette.accent),
                       tooltip: 'Expediente multimedia (RX / Fotos)',
                       onPressed: () => context.go('/patients/${app.patientId}/media'),
                     ),
@@ -674,7 +668,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
                       onPressed: () => _openEditModal(app),
                     ),
                     IconButton(
-                      icon: const Icon(Icons.cancel_outlined, size: 18, color: AppTheme.brandError),
+                      icon: Icon(Icons.cancel_outlined, size: 18, color: palette.error),
                       tooltip: 'Cancelar Cita',
                       onPressed: () => _cancelAppointment(app),
                     ),
@@ -689,26 +683,28 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
   }
 
   Widget _buildEmptyState() {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.event_available, size: 54, color: AppTheme.brandSecondary),
+          Icon(Icons.event_available, size: 54, color: palette.textSecondary),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No hay citas programadas para este día',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.brandText),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: palette.textPrimary),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Puede utilizar el botón a continuación para agendar una nueva consulta.',
-            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
           ),
           const SizedBox(height: 20),
           ElevatedButton.icon(
@@ -716,7 +712,7 @@ class _AppointmentsCalendarScreenState extends State<AppointmentsCalendarScreen>
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Programar Cita'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
             ),
           ),

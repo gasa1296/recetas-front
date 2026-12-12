@@ -60,15 +60,29 @@ class _CreaMedAppState extends State<CreaMedApp> {
       refreshListenable: context.read<AuthProvider>(),
       redirect: (context, state) {
         final auth = context.read<AuthProvider>();
-        final isLoggedIn = auth.isAuthenticated;
         final loc = state.matchedLocation;
+
+        if (!auth.isInitialized) {
+          return loc == '/splash' ? null : '/splash';
+        }
+
+        final isLoggedIn = auth.isAuthenticated;
         final isAuthRoute = loc == '/login' || loc == '/register';
 
+        if (loc == '/splash') {
+          return isLoggedIn ? '/' : '/login';
+        }
         if (!isLoggedIn && !isAuthRoute) return '/login';
         if (isLoggedIn && isAuthRoute) return '/';
         return null;
       },
       routes: [
+        GoRoute(
+          path: '/splash',
+          builder: (context, state) => const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          ),
+        ),
         GoRoute(
           path: '/login',
           builder: (context, state) => const LoginScreen(),

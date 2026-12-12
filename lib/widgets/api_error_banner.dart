@@ -109,13 +109,15 @@ class ApiErrorBanner extends StatelessWidget {
     final parsed = _ParsedError.from(error);
     if (parsed.isEmpty) return const SizedBox.shrink();
 
+    final palette = context.palette;
+
     return Container(
       margin: margin ?? const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: palette.errorBg,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: palette.error.withValues(alpha: 0.45)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -123,9 +125,9 @@ class ApiErrorBanner extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
+              Icon(
                 Icons.error_outline_rounded,
-                color: AppTheme.brandError,
+                color: palette.error,
                 size: 22,
               ),
               const SizedBox(width: 10),
@@ -138,10 +140,10 @@ class ApiErrorBanner extends StatelessWidget {
                         Expanded(
                           child: Text(
                             parsed.title,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.bold,
-                              color: AppTheme.brandError,
+                              color: palette.error,
                             ),
                           ),
                         ),
@@ -149,21 +151,21 @@ class ApiErrorBanner extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppTheme.brandError.withValues(alpha: 0.1),
+                              color: palette.error.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'HTTP ${parsed.statusCode}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
-                                color: AppTheme.brandError,
+                                color: palette.error,
                               ),
                             ),
                           ),
                         if (onDismiss != null)
                           IconButton(
-                            icon: const Icon(Icons.close, size: 16, color: AppTheme.brandSecondary),
+                            icon: Icon(Icons.close, size: 16, color: palette.textSecondary),
                             padding: EdgeInsets.zero,
                             constraints: const BoxConstraints(),
                             onPressed: onDismiss,
@@ -174,7 +176,7 @@ class ApiErrorBanner extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         parsed.detail,
-                        style: const TextStyle(fontSize: 13, color: Color(0xFF7F1D1D)),
+                        style: TextStyle(fontSize: 13, color: palette.textPrimary),
                       ),
                     ],
                   ],
@@ -188,19 +190,19 @@ class ApiErrorBanner extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFFFEE2E2)),
+                border: Border.all(color: palette.error.withValues(alpha: 0.3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Campos incorrectos o requeridos:',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFF991B1B),
+                      color: palette.error,
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -214,15 +216,15 @@ class ApiErrorBanner extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEE2E2),
+                              color: palette.errorBg,
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               entry.key,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF991B1B),
+                                color: palette.error,
                               ),
                             ),
                           ),
@@ -232,9 +234,9 @@ class ApiErrorBanner extends StatelessWidget {
                               padding: const EdgeInsets.only(top: 2),
                               child: Text(
                                 entry.value.join(', '),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF1E293B),
+                                  color: palette.textPrimary,
                                   height: 1.3,
                                 ),
                               ),

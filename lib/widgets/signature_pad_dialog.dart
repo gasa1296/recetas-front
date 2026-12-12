@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../config/theme.dart';
 import '../services/auth_storage.dart';
 
@@ -20,6 +21,7 @@ class SignaturePadDialog extends StatefulWidget {
   final String description;
   final String? initialSavedSignature;
   final bool isProfileSaveOnly;
+  final ISignaturePinStorage? pinStorage;
 
   const SignaturePadDialog({
     super.key,
@@ -27,6 +29,7 @@ class SignaturePadDialog extends StatefulWidget {
     this.description = 'Seleccione su firma guardada o trace una nueva para estamparla y sellar el documento.',
     this.initialSavedSignature,
     this.isProfileSaveOnly = false,
+    this.pinStorage,
   });
 
   @override
@@ -40,8 +43,10 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
   bool _submitting = false;
   late int _modeIndex; // 0 = Guardada, 1 = Trazar nueva
   late bool _saveToProfile;
-  String? _configuredPin;
+  bool _hasConfiguredPin = false;
+  bool _pinLoaded = false;
   String _pinError = '';
+  ISignaturePinStorage? _resolvedPinStorage;
 
   @override
   void initState() {
@@ -50,18 +55,101 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
     if (widget.isProfileSaveOnly) {
       _modeIndex = 1;
       _saveToProfile = true;
+      _pinLoaded = true;
     } else {
       _modeIndex = hasSaved ? 0 : 1;
       _saveToProfile = true;
-      _loadConfiguredPin();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_resolvedPinStorage == null) {
+      ISignaturePinStorage? fromProvider;
+      try {
+        fromProvider = Provider.of<ISignaturePinStorage?>(context, listen: false);
+      } catch (_) {
+        fromProvider = null;
+      }
+      _resolvedPinStorage = widget.pinStorage ?? fromProvider;
+      if (!widget.isProfileSaveOnly && !_pinLoaded) {
+        _loadConfiguredPin();
+      }
     }
   }
 
   Future<void> _loadConfiguredPin() async {
-    final pin = await SecureAuthStorage().getSignaturePin();
-    if (mounted) {
-      setState(() => _configuredPin = pin);
+    final storage = _resolvedPinStorage;
+    if (storage == null) {
+      if (mounted) {
+        setState(() {
+          _hasConfiguredPin = false;
+          _pinLoaded = true;
+        });
+      }
+      return;
     }
+
+    final hasPin = await storage.hasSignaturePin();
+    final lockout = hasPin ? await storage.getPinLockoutRemaining() : null;
+    if (mounted) {
+      setState(() {
+        _hasConfiguredPin = hasPin;
+        _pinLoaded = true;
+        if (lockout != null) {
+          _pinError = 'PIN bloqueado temporalmente (${lockout.inMinutes + 1} min restantes).';
+        }
+      });
+    }
+  }
+
+  Future<bool> _authorizeWithPinIfNeeded() async {
+    if (!_hasConfiguredPin || widget.isProfileSaveOnly) {
+      return true;
+    }
+
+    final storage = _resolvedPinStorage;
+    if (storage == null) return true;
+
+    final lockout = await storage.getPinLockoutRemaining();
+    if (lockout != null) {
+      if (mounted) {
+        setState(() {
+          _pinError = 'Demasiados intentos fallidos. Intente nuevamente en ${lockout.inMinutes + 1} min.';
+        });
+      }
+      return false;
+    }
+
+    final entered = _pinController.text.trim();
+    if (entered.isEmpty) {
+      if (mounted) {
+        setState(() {
+          _pinError = 'Ingrese su PIN de seguridad para autorizar la firma.';
+        });
+      }
+      return false;
+    }
+
+    final ok = await storage.verifySignaturePin(entered);
+    if (!ok) {
+      final newLockout = await storage.getPinLockoutRemaining();
+      final attempts = await storage.getFailedPinAttempts();
+      if (mounted) {
+        setState(() {
+          _pinError = newLockout != null
+              ? 'Demasiados intentos fallidos. Firma bloqueada por ${newLockout.inMinutes + 1} minutos.'
+              : 'PIN incorrecto ($attempts/${SignaturePinHasher.maxFailedAttempts} intentos).';
+        });
+      }
+      return false;
+    }
+
+    if (mounted && _pinError.isNotEmpty) {
+      setState(() => _pinError = '');
+    }
+    return true;
   }
 
   @override
@@ -125,31 +213,58 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
     return base64Encode(byteData.buffer.asUint8List());
   }
 
+  Widget _buildPinField(CreaMedPalette palette) {
+    if (!_hasConfiguredPin || widget.isProfileSaveOnly) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        TextField(
+          key: const ValueKey('signature_pin_field'),
+          controller: _pinController,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          decoration: InputDecoration(
+            labelText: 'PIN de seguridad de firma',
+            hintText: 'Ingrese su PIN configurado',
+            errorText: _pinError.isEmpty ? null : _pinError,
+            prefixIcon: Icon(Icons.lock_outline, color: palette.primary),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final hasSaved = widget.initialSavedSignature != null && widget.initialSavedSignature!.trim().isNotEmpty;
     final savedBytes = hasSaved ? _safeDecodeBase64(widget.initialSavedSignature) : null;
 
     return Dialog(
+      backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 500),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header
               Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: AppTheme.brandPrimary.withValues(alpha: 0.1),
+                      color: palette.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.draw_rounded, color: AppTheme.brandPrimary, size: 24),
+                    child: Icon(Icons.draw_rounded, color: palette.primary, size: 24),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -158,10 +273,10 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                       children: [
                         Text(
                           widget.isProfileSaveOnly ? 'Registrar Firma Médica' : widget.title,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandText,
+                            color: palette.textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -169,27 +284,26 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                           widget.isProfileSaveOnly
                               ? 'Trace su firma manuscrita para guardarla en su perfil.'
                               : widget.description,
-                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                          style: TextStyle(fontSize: 12, color: palette.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close, size: 20),
+                    icon: Icon(Icons.close, size: 20, color: palette.textSecondary),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
-              // Segmented Selector if Saved Signature exists and not in save-only mode
               if (hasSaved && !widget.isProfileSaveOnly) ...[
                 Container(
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade100,
+                    color: palette.surfaceMuted,
                     borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade300),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Row(
                     children: [
@@ -200,11 +314,8 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _modeIndex == 0 ? Colors.white : Colors.transparent,
+                              color: _modeIndex == 0 ? palette.surface : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
-                              boxShadow: _modeIndex == 0
-                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)]
-                                  : null,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -212,15 +323,19 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                                 Icon(
                                   Icons.bookmark_added_rounded,
                                   size: 16,
-                                  color: _modeIndex == 0 ? AppTheme.brandPrimary : Colors.grey.shade600,
+                                  color: _modeIndex == 0 ? palette.primary : palette.textSecondary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Usar Firma Guardada',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: _modeIndex == 0 ? FontWeight.bold : FontWeight.normal,
-                                    color: _modeIndex == 0 ? AppTheme.brandPrimary : Colors.grey.shade700,
+                                Flexible(
+                                  child: Text(
+                                    'Usar Firma Guardada',
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: _modeIndex == 0 ? FontWeight.bold : FontWeight.normal,
+                                      color: _modeIndex == 0 ? palette.primary : palette.textSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -236,11 +351,8 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                           child: Container(
                             padding: const EdgeInsets.symmetric(vertical: 8),
                             decoration: BoxDecoration(
-                              color: _modeIndex == 1 ? Colors.white : Colors.transparent,
+                              color: _modeIndex == 1 ? palette.surface : Colors.transparent,
                               borderRadius: BorderRadius.circular(8),
-                              boxShadow: _modeIndex == 1
-                                  ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4)]
-                                  : null,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -248,15 +360,19 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                                 Icon(
                                   Icons.gesture_rounded,
                                   size: 16,
-                                  color: _modeIndex == 1 ? AppTheme.brandPrimary : Colors.grey.shade600,
+                                  color: _modeIndex == 1 ? palette.primary : palette.textSecondary,
                                 ),
                                 const SizedBox(width: 6),
-                                Text(
-                                  'Trazar Nueva Firma',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    fontWeight: _modeIndex == 1 ? FontWeight.bold : FontWeight.normal,
-                                    color: _modeIndex == 1 ? AppTheme.brandPrimary : Colors.grey.shade700,
+                                Flexible(
+                                  child: Text(
+                                    'Trazar Nueva Firma',
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: _modeIndex == 1 ? FontWeight.bold : FontWeight.normal,
+                                      color: _modeIndex == 1 ? palette.primary : palette.textSecondary,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -270,23 +386,14 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                 const SizedBox(height: 16),
               ],
 
-              // Content according to mode
               if (_modeIndex == 0 && hasSaved && !widget.isProfileSaveOnly) ...[
-                // Saved signature preview
                 Container(
                   width: double.infinity,
                   height: 190,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.5), width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: palette.success.withValues(alpha: 0.5), width: 1.5),
                   ),
                   child: Stack(
                     alignment: Alignment.center,
@@ -310,21 +417,21 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDCFCE7),
+                            color: palette.successBg,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF86EFAC)),
+                            border: Border.all(color: palette.success.withValues(alpha: 0.4)),
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check_circle_rounded, size: 14, color: Color(0xFF15803D)),
-                              SizedBox(width: 4),
+                              Icon(Icons.check_circle_rounded, size: 14, color: palette.success),
+                              const SizedBox(width: 4),
                               Text(
                                 'Firma Guardada',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
-                                  color: Color(0xFF15803D),
+                                  color: palette.success,
                                 ),
                               ),
                             ],
@@ -335,48 +442,27 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Esta firma registrada en su perfil profesional se estampará automáticamente en el documento.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                  style: TextStyle(fontSize: 12, color: palette.textSecondary),
                   textAlign: TextAlign.center,
                 ),
-                if (_configuredPin != null && _configuredPin!.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _pinController,
-                    obscureText: true,
-                    keyboardType: TextInputType.number,
-                    maxLength: 6,
-                    decoration: InputDecoration(
-                      labelText: 'PIN de seguridad de firma',
-                      hintText: 'Ingrese su PIN configurado',
-                      errorText: _pinError.isEmpty ? null : _pinError,
-                      prefixIcon: const Icon(Icons.lock_outline),
-                    ),
-                  ),
-                ],
+                _buildPinField(palette),
               ] else ...[
-                // Drawing Canvas
                 Container(
                   width: double.infinity,
                   height: 190,
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade300, width: 1.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                    border: Border.all(color: palette.border, width: 1.5),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
                       Positioned.fill(
                         child: GestureDetector(
+                          key: const ValueKey('signature_pad_canvas'),
                           onPanStart: (details) {
                             _drawingNotifier.add(details.localPosition);
                             if (!_hasDrawnNotifier.value && _drawingNotifier.hasDrawn) {
@@ -438,8 +524,8 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                               icon: const Icon(Icons.refresh, size: 16),
                               label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
                               style: TextButton.styleFrom(
-                                foregroundColor: Colors.grey.shade700,
-                                backgroundColor: Colors.grey.shade100,
+                                foregroundColor: const Color(0xFF334155),
+                                backgroundColor: const Color(0xFFF1F5F9),
                               ),
                             );
                           },
@@ -449,8 +535,6 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                   ),
                 ),
                 const SizedBox(height: 10),
-
-                // Checkbox to save to profile
                 if (!widget.isProfileSaveOnly)
                   InkWell(
                     onTap: () => setState(() => _saveToProfile = !_saveToProfile),
@@ -465,7 +549,7 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                             child: Checkbox(
                               value: _saveToProfile,
                               onChanged: (v) => setState(() => _saveToProfile = v ?? false),
-                              activeColor: AppTheme.brandPrimary,
+                              activeColor: palette.primary,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -474,18 +558,18 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                               hasSaved
                                   ? 'Actualizar y guardar esta nueva firma en mi perfil profesional'
                                   : 'Guardar esta firma en mi perfil profesional para futuras recetas',
-                              style: const TextStyle(fontSize: 12.5, color: AppTheme.brandText),
+                              style: TextStyle(fontSize: 12.5, color: palette.textPrimary),
                             ),
                           ),
                         ],
                       ),
                     ),
                   ),
+                _buildPinField(palette),
               ],
 
               const SizedBox(height: 18),
 
-              // Action Buttons
               Wrap(
                 alignment: WrapAlignment.end,
                 crossAxisAlignment: WrapCrossAlignment.center,
@@ -500,28 +584,28 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                     ElevatedButton.icon(
                       onPressed: _submitting
                           ? null
-                          : () {
-                              if (_configuredPin != null &&
-                                  _configuredPin!.isNotEmpty &&
-                                  _pinController.text.trim() != _configuredPin) {
-                                setState(() {
-                                  _pinError = 'PIN incorrecto para autorizar la firma guardada.';
-                                });
-                                return;
+                          : () async {
+                              setState(() => _submitting = true);
+                              try {
+                                final authorized = await _authorizeWithPinIfNeeded();
+                                if (authorized && context.mounted) {
+                                  Navigator.pop(
+                                    context,
+                                    SignatureResult(
+                                      signature: widget.initialSavedSignature!,
+                                      saveToProfile: false,
+                                    ),
+                                  );
+                                }
+                              } finally {
+                                if (mounted) {
+                                  setState(() => _submitting = false);
+                                }
                               }
-                              Navigator.pop(
-                                context,
-                                SignatureResult(
-                                  signature: widget.initialSavedSignature!,
-                                  saveToProfile: false,
-                                ),
-                              );
                             },
                       icon: const Icon(Icons.verified, size: 18),
                       label: const Text('Usar Firma Guardada y Emitir'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
-                        foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     )
@@ -535,6 +619,9 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                               : () async {
                                   setState(() => _submitting = true);
                                   try {
+                                    final authorized = await _authorizeWithPinIfNeeded();
+                                    if (!authorized) return;
+
                                     final base64Signature = await _exportSignatureAsBase64();
                                     if (base64Signature != null && context.mounted) {
                                       Navigator.pop(
@@ -565,8 +652,6 @@ class _SignaturePadDialogState extends State<SignaturePadDialog> {
                             widget.isProfileSaveOnly ? 'Guardar Firma' : 'Firmar y Emitir',
                           ),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.brandPrimary,
-                            foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                           ),
                         );

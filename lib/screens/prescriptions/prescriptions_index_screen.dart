@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
@@ -9,7 +8,8 @@ import '../../models/prescription.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/prescriptions_provider.dart';
 import '../../widgets/signature_pad_dialog.dart';
-import 'widgets/prescription_status_badge.dart';
+import 'widgets/prescription_data_table.dart';
+import 'widgets/prescription_filters_bar.dart';
 
 class PrescriptionsIndexScreen extends StatefulWidget {
   const PrescriptionsIndexScreen({super.key});
@@ -20,14 +20,16 @@ class PrescriptionsIndexScreen extends StatefulWidget {
 
 class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   String _searchQuery = '';
-  int? _selectedStatusFilter; // null = Todas, 1 = Activas, 0 = Borradores
+  int? _selectedStatusFilter;
   Timer? _debounceTimer;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<PrescriptionsProvider>().fetchPrescriptions(page: 1, clearStatus: true, clearSearch: true);
+      if (mounted) {
+        context.read<PrescriptionsProvider>().fetchPrescriptions(page: 1, clearStatus: true, clearSearch: true);
+      }
     });
   }
 
@@ -63,15 +65,16 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Future<void> _deletePrescription(Prescription p) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.brandError, size: 24),
-            SizedBox(width: 8),
-            Text('Eliminar Borrador'),
+            Icon(Icons.warning_amber_rounded, color: palette.error, size: 24),
+            const SizedBox(width: 8),
+            const Text('Eliminar Borrador'),
           ],
         ),
         content: Text(
@@ -81,7 +84,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -91,28 +94,40 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
       ),
     );
     if (confirmed == true && mounted) {
-      await context.read<PrescriptionsProvider>().removePrescription(p.id!);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: AppTheme.brandPrimary,
-            content: Text('Borrador #${p.id} eliminado correctamente.'),
-          ),
-        );
+      try {
+        await context.read<PrescriptionsProvider>().removePrescription(p.id!);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: palette.primary,
+              content: Text('Borrador #${p.id} eliminado correctamente.'),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: palette.error,
+              content: Text('Error al eliminar borrador: $e'),
+            ),
+          );
+        }
       }
     }
   }
 
   Future<void> _nullPrescription(Prescription p) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Color(0xFFB45309), size: 24),
-            SizedBox(width: 8),
-            Text('Anular Receta Médica'),
+            Icon(Icons.warning_amber_rounded, color: palette.warning, size: 24),
+            const SizedBox(width: 8),
+            const Text('Anular Receta Médica'),
           ],
         ),
         content: Text(
@@ -122,7 +137,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFB45309),
+              backgroundColor: palette.warning,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -133,14 +148,25 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
     );
 
     if (confirmed == true && mounted) {
-      await context.read<PrescriptionsProvider>().nullPrescription(p.id!);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            backgroundColor: const Color(0xFFB45309),
-            content: Text('Receta #${p.id} anulada correctamente.'),
-          ),
-        );
+      try {
+        await context.read<PrescriptionsProvider>().nullPrescription(p.id!);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: palette.warning,
+              content: Text('Receta #${p.id} anulada correctamente.'),
+            ),
+          );
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: palette.error,
+              content: Text('Error al anular receta: $e'),
+            ),
+          );
+        }
       }
     }
   }
@@ -153,7 +179,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            backgroundColor: AppTheme.brandError,
+            backgroundColor: context.palette.error,
             content: Text('Error al preparar impresión: $e'),
           ),
         );
@@ -162,16 +188,17 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Future<void> _resendPrescription(Prescription p) async {
+    final palette = context.palette;
     final patientEmail = p.patient?.email;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.send_rounded, color: Color(0xFF0284C7), size: 24),
-            SizedBox(width: 8),
-            Text('Reenviar Receta al Paciente'),
+            Icon(Icons.send_rounded, color: palette.accent, size: 24),
+            const SizedBox(width: 8),
+            const Text('Reenviar Receta al Paciente'),
           ],
         ),
         content: Text(
@@ -184,7 +211,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
           if (patientEmail != null && patientEmail.isNotEmpty)
             ElevatedButton.icon(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: palette.accent,
                 foregroundColor: Colors.white,
               ),
               icon: const Icon(Icons.send_rounded, size: 16),
@@ -201,7 +228,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: const Color(0xFF166534),
+              backgroundColor: palette.success,
               content: Text('¡Receta #${p.id} reenviada con éxito a $patientEmail!'),
             ),
           );
@@ -210,7 +237,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               content: Text('Error al reenviar receta: $e'),
             ),
           );
@@ -220,6 +247,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
   }
 
   Future<void> _handleSignAndEmit(Prescription p) async {
+    final palette = context.palette;
     final auth = context.read<AuthProvider>();
     final prescriptionsProvider = context.read<PrescriptionsProvider>();
     final result = await showDialog<SignatureResult>(
@@ -244,7 +272,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: AppTheme.brandSuccess,
+              backgroundColor: palette.success,
               content: Text('Receta #${p.id} firmada y emitida exitosamente.'),
             ),
           );
@@ -253,7 +281,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               content: Text('Error al emitir receta: $e'),
             ),
           );
@@ -272,11 +300,14 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
       children: [
         _buildHeader(provider.total),
         const SizedBox(height: 20),
-
-        // Barra de búsqueda y filtros
-        _buildFilterBar(allItems, provider.total),
+        PrescriptionFiltersBar(
+          selectedStatusFilter: _selectedStatusFilter,
+          totalCount: provider.total,
+          filteredCount: allItems.length,
+          onSearchChanged: _onSearchChanged,
+          onStatusSelected: _onStatusFilterSelected,
+        ),
         const SizedBox(height: 20),
-
         if (provider.loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 60),
@@ -295,47 +326,23 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                     ? 'Todas las recetas han sido emitidas o aún no has creado borradores.'
                     : 'Crea una nueva prescripción para comenzar el historial médico.'),
           )
-        else ...[
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppTheme.brandSurface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.brandBorder),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: 1050),
-                  child: DataTable(
-                    headingRowColor: WidgetStateProperty.all(const Color(0xFFF8FAFC)),
-                    horizontalMargin: 20,
-                    columnSpacing: 24,
-                    columns: const [
-                      DataColumn(label: Text('PACIENTE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('CÉDULA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('CONSULTORIO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('FECHA', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('FÁRMACOS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('ESTADO', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                      DataColumn(label: Text('ACCIONES', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandSecondary, letterSpacing: 1))),
-                    ],
-                    rows: allItems.map((p) => _buildDataRow(p)).toList(),
-                  ),
-                ),
-              ),
-            ),
+        else
+          PrescriptionDataTable(
+            items: allItems,
+            provider: provider,
+            onSignAndEmit: _handleSignAndEmit,
+            onDelete: _deletePrescription,
+            onResend: _resendPrescription,
+            onPrint: _printPrescription,
+            onNull: _nullPrescription,
           ),
-          const SizedBox(height: 16),
-          _buildPagination(provider),
-        ],
       ],
     );
   }
 
   Widget _buildHeader(int totalCount) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 650;
@@ -343,9 +350,9 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,12 +367,12 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                         children: [
                           Row(
                             children: [
-                              const Text(
+                              Text(
                                 'RECETARIO CLÍNICO',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandSecondary,
+                                  color: palette.textSecondary,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -373,35 +380,35 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  color: palette.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   '$totalCount',
-                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: palette.accent),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Recetas Médicas',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       onPressed: () => context.go('/prescriptions/create'),
-                      icon: const Icon(Icons.add_circle, color: AppTheme.brandAccent, size: 32),
+                      icon: Icon(Icons.add_circle, color: palette.accent, size: 32),
                       tooltip: 'Nueva Receta',
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Historial de récipes prescritos y firmados electrónicamente.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                  style: TextStyle(fontSize: 12, color: palette.textSecondary),
                 ),
               ] else ...[
                 Row(
@@ -413,12 +420,12 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                         children: [
                           Row(
                             children: [
-                              const Text(
+                              Text(
                                 'RECETARIO CLÍNICO',
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandSecondary,
+                                  color: palette.textSecondary,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -426,25 +433,25 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  color: palette.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   '$totalCount prescripción(es)',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Recetas Médicas',
-                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Historial de récipes prescritos, firmados electrónicamente con certificado X.509 y código QR.',
-                            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                            style: TextStyle(fontSize: 13, color: palette.textSecondary),
                           ),
                         ],
                       ),
@@ -455,7 +462,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Nueva Receta'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandAccent,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -472,344 +479,33 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
     );
   }
 
-  Widget _buildFilterBar(List<Prescription> allItems, int totalCount) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Buscar por paciente, cédula o diagnóstico...',
-                    prefixIcon: Icon(Icons.search, size: 20, color: AppTheme.brandSecondary),
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  ),
-                  onChanged: _onSearchChanged,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                ChoiceChip(
-                  label: Text('Todas (${_selectedStatusFilter == null ? totalCount : allItems.length})'),
-                  selected: _selectedStatusFilter == null,
-                  onSelected: (_) => _onStatusFilterSelected(null),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Activas / Emitidas'),
-                  selected: _selectedStatusFilter == 1,
-                  onSelected: (_) => _onStatusFilterSelected(1),
-                ),
-                const SizedBox(width: 8),
-                ChoiceChip(
-                  label: const Text('Borradores'),
-                  selected: _selectedStatusFilter == 0,
-                  onSelected: (_) => _onStatusFilterSelected(0),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  DataRow _buildDataRow(Prescription p) {
-    final patientName = '${p.patient?.firstName ?? ''} ${p.patient?.lastName ?? ''}'.trim();
-    final patientInitial = patientName.isNotEmpty ? patientName[0].toUpperCase() : 'P';
-    final medsCount = p.medicaments?.length ?? 0;
-
-    return DataRow(
-      cells: [
-        // PACIENTE
-        DataCell(
-          InkWell(
-            borderRadius: BorderRadius.circular(8),
-            onTap: () {
-              if (p.isDraft) {
-                context.go('/prescriptions/${p.id}/edit');
-              } else {
-                context.go('/prescriptions/${p.id}');
-              }
-            },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 15,
-                    backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-                    child: Text(
-                      patientInitial,
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        patientName.isNotEmpty ? patientName : 'Sin paciente',
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.brandPrimary),
-                      ),
-                      if (p.diagnostic != null && p.diagnostic!.isNotEmpty)
-                        SizedBox(
-                          width: 180,
-                          child: Text(
-                            p.diagnostic!,
-                            style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-
-        // CÉDULA
-        DataCell(
-          Text(
-            p.patient?.identification ?? 'S/I',
-            style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
-          ),
-        ),
-
-        // CONSULTORIO
-        DataCell(
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              p.room?.name ?? 'Sin consultorio',
-              style: const TextStyle(fontSize: 11, color: AppTheme.brandPrimary, fontWeight: FontWeight.w500),
-            ),
-          ),
-        ),
-
-        // FECHA
-        DataCell(
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                p.createdAtDate != null
-                    ? DateFormat('dd/MM/yyyy').format(p.createdAtDate!)
-                    : (p.createdAt?.split('T').first ?? '—'),
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-              ),
-              if (p.createdAtDate != null)
-                Text(
-                  DateFormat('hh:mm a').format(p.createdAtDate!),
-                  style: const TextStyle(fontSize: 10, color: AppTheme.brandTextSecondary),
-                ),
-            ],
-          ),
-        ),
-
-        // FÁRMACOS
-        DataCell(
-          Row(
-            children: [
-              const Icon(Icons.medication_outlined, size: 16, color: AppTheme.brandAccent),
-              const SizedBox(width: 4),
-              Text(
-                '$medsCount fármaco(s)',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-              ),
-            ],
-          ),
-        ),
-
-        // ESTADO
-        DataCell(_buildStatusBadge(p)),
-
-        // ACCIONES
-        DataCell(
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Si está en BORRADOR: Editar, Firmar y Emitir, Ver Detalle, Eliminar
-              if (p.isDraft) ...[
-                IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppTheme.brandPrimary),
-                  tooltip: 'Editar borrador',
-                  onPressed: () => context.go('/prescriptions/${p.id}/edit'),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.draw_outlined, size: 18, color: Color(0xFF166534)),
-                  tooltip: 'Firmar y Emitir',
-                  onPressed: () => _handleSignAndEmit(p),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.visibility_outlined, size: 18, color: AppTheme.brandAccent),
-                  tooltip: 'Ver detalle del borrador',
-                  onPressed: () => context.go('/prescriptions/${p.id}'),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
-                  tooltip: 'Eliminar borrador',
-                  onPressed: () => _deletePrescription(p),
-                ),
-              ]
-              // Si está ACTIVA / EMITIDA: Ver PDF, Reenviar, Imprimir, Anular
-              else if (p.isActive) ...[
-                IconButton(
-                  icon: const Icon(Icons.visibility_outlined, size: 18, color: AppTheme.brandAccent),
-                  tooltip: 'Ver récipe y PDF',
-                  onPressed: () => context.go('/prescriptions/${p.id}'),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.send_outlined, size: 18, color: Color(0xFF0284C7)),
-                  tooltip: 'Reenviar al paciente',
-                  onPressed: () => _resendPrescription(p),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.brandPrimary),
-                  tooltip: 'Imprimir PDF',
-                  onPressed: () => _printPrescription(p),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.cancel_outlined, size: 18, color: Color(0xFFB45309)),
-                  tooltip: 'Anular récipe',
-                  onPressed: () => _nullPrescription(p),
-                ),
-              ]
-              // Si está ANULADA, DISPENSADA o VENCIDA: Ver récipe e Imprimir
-              else ...[
-                IconButton(
-                  icon: const Icon(Icons.visibility_outlined, size: 18, color: AppTheme.brandAccent),
-                  tooltip: 'Ver récipe',
-                  onPressed: () => context.go('/prescriptions/${p.id}'),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.print_outlined, size: 18, color: AppTheme.brandSecondary),
-                  tooltip: 'Imprimir PDF',
-                  onPressed: () => _printPrescription(p),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStatusBadge(Prescription p) {
-    return PrescriptionStatusBadge.fromPrescription(
-      p,
-      fontSize: 11,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-    );
-  }
-
-  Widget _buildPagination(PrescriptionsProvider provider) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
-        final infoText = Text(
-          'Página ${provider.currentPage} de ${provider.lastPage} · ${provider.total} receta(s) en total',
-          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
-        );
-
-        final buttons = Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            OutlinedButton.icon(
-              onPressed: provider.hasPreviousPage ? () => provider.previousPage() : null,
-              icon: const Icon(Icons.chevron_left, size: 18),
-              label: const Text('Anterior'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.brandPrimary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-            const SizedBox(width: 10),
-            OutlinedButton.icon(
-              onPressed: provider.hasNextPage ? () => provider.nextPage() : null,
-              icon: const Icon(Icons.chevron_right, size: 18),
-              label: const Text('Siguiente'),
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.brandPrimary,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
-            ),
-          ],
-        );
-
-        return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: isMobile
-              ? Column(
-                  children: [
-                    infoText,
-                    const SizedBox(height: 10),
-                    buttons,
-                  ],
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    infoText,
-                    buttons,
-                  ],
-                ),
-        );
-      },
-    );
-  }
-
   Widget _buildEmptyState(String title, String subtitle) {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 36,
-            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-            child: const Icon(Icons.receipt_long, size: 36, color: AppTheme.brandAccent),
+            backgroundColor: palette.accent.withValues(alpha: 0.12),
+            child: Icon(Icons.receipt_long, size: 36, color: palette.accent),
           ),
           const SizedBox(height: 16),
           Text(
             title,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: palette.primary),
           ),
           const SizedBox(height: 6),
           Text(
             subtitle,
-            style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -818,7 +514,7 @@ class _PrescriptionsIndexScreenState extends State<PrescriptionsIndexScreen> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Crear Nueva Receta'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

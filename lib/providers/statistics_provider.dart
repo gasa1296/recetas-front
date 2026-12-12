@@ -61,6 +61,22 @@ class StatisticsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> fetchOverview() async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final (from, to) = _getDateRange();
+      _overview = await _service.getOverview(from: from, to: to);
+    } catch (e) {
+      _error = 'Error cargando resumen: $e';
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> fetchStatistics() async {
     _isLoading = true;
     _error = null;

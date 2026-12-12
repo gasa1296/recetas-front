@@ -16,27 +16,36 @@ import 'package:front/providers/templates_provider.dart';
 import 'package:front/providers/appointments_provider.dart';
 import 'package:front/providers/patient_media_provider.dart';
 import 'package:front/providers/examinations_provider.dart';
-import 'package:front/services/api_service.dart';
+import 'package:front/services/appointment_service.dart';
+import 'package:front/services/auth_storage.dart';
+import 'package:front/services/examination_service.dart';
+import 'package:front/services/general_service.dart';
+import 'package:front/services/patient_media_service.dart';
+import 'package:front/services/patient_service.dart';
+import 'package:front/services/prescription_service.dart';
+import 'package:front/services/prescription_template_service.dart';
+import 'package:front/services/room_service.dart';
 import 'helpers/fake_api_service.dart';
 
 void main() {
+  late FakeApiService fakeApi;
+
   setUp(() {
-    ApiService.testInstance = FakeApiService();
+    fakeApi = FakeApiService();
   });
 
-  tearDown(() {
-    ApiService.testInstance = null;
-  });
-  Widget wrapWidget(Widget child) {
+  Widget wrapWidget(Widget child, {FakeApiService? apiOverride}) {
+    final api = apiOverride ?? fakeApi;
+    final storage = InMemoryAuthStorage();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => RoomsProvider()),
-        ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
-        ChangeNotifierProvider(create: (_) => TemplatesProvider()),
-        ChangeNotifierProvider(create: (_) => AppointmentsProvider()),
-        ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
-        ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(api: api, storage: storage)),
+        ChangeNotifierProvider(create: (_) => RoomsProvider(roomService: RoomService(api: api))),
+        ChangeNotifierProvider(create: (_) => PrescriptionsProvider(prescriptionService: PrescriptionService(api: api))),
+        ChangeNotifierProvider(create: (_) => TemplatesProvider(templateService: PrescriptionTemplateService(api: api))),
+        ChangeNotifierProvider(create: (_) => AppointmentsProvider(appointmentService: AppointmentService(api: api))),
+        ChangeNotifierProvider(create: (_) => PatientMediaProvider(patientMediaService: PatientMediaService(api: api))),
+        ChangeNotifierProvider(create: (_) => ExaminationsProvider(examinationService: ExaminationService(api: api))),
       ],
       child: MaterialApp(
         home: child,
@@ -44,16 +53,18 @@ void main() {
     );
   }
 
-  Widget wrapDialog(Widget dialog) {
+  Widget wrapDialog(Widget dialog, {FakeApiService? apiOverride}) {
+    final api = apiOverride ?? fakeApi;
+    final storage = InMemoryAuthStorage();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => RoomsProvider()),
-        ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
-        ChangeNotifierProvider(create: (_) => TemplatesProvider()),
-        ChangeNotifierProvider(create: (_) => AppointmentsProvider()),
-        ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
-        ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(api: api, storage: storage)),
+        ChangeNotifierProvider(create: (_) => RoomsProvider(roomService: RoomService(api: api))),
+        ChangeNotifierProvider(create: (_) => PrescriptionsProvider(prescriptionService: PrescriptionService(api: api))),
+        ChangeNotifierProvider(create: (_) => TemplatesProvider(templateService: PrescriptionTemplateService(api: api))),
+        ChangeNotifierProvider(create: (_) => AppointmentsProvider(appointmentService: AppointmentService(api: api))),
+        ChangeNotifierProvider(create: (_) => PatientMediaProvider(patientMediaService: PatientMediaService(api: api))),
+        ChangeNotifierProvider(create: (_) => ExaminationsProvider(examinationService: ExaminationService(api: api))),
       ],
       child: MaterialApp(
         home: Scaffold(
@@ -128,7 +139,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final submitBtn = find.widgetWithText(ElevatedButton, 'Guardar receta');
@@ -146,7 +168,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final idField = find.widgetWithText(TextFormField, 'Escriba la identificación para buscar o crear...');
@@ -225,7 +258,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final birthDateField = find.widgetWithText(TextFormField, 'AAAA-MM-DD');
@@ -245,7 +289,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final birthDateField = find.widgetWithText(TextFormField, 'AAAA-MM-DD');
@@ -265,7 +320,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final emailField = find.byType(TextFormField).at(3);
@@ -287,7 +353,18 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
 
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       final idField = find.widgetWithText(TextFormField, 'Escriba la identificación para buscar o crear...');
@@ -346,7 +423,18 @@ void main() {
     });
 
     testWidgets('Case 3D: PrescriptionsForm displays vital signs units of measurement and split pressure fields', (tester) async {
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen())));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              patientService: PatientService(api: fakeApi),
+              prescriptionService: PrescriptionService(api: fakeApi),
+              roomService: RoomService(api: fakeApi),
+              generalService: GeneralService(api: fakeApi),
+            ),
+          ),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.text('Temperatura (°C)'), findsOneWidget);
@@ -359,8 +447,8 @@ void main() {
     });
 
     testWidgets('Case 3E: PrescriptionsForm preserves all medicament fields when editing in sequence', (tester) async {
-      final fakeApi = FakeApiService();
-      fakeApi.responses['/prescriptions/10'] = {
+      final customApi = FakeApiService();
+      customApi.responses['/prescriptions/10'] = {
         'data': {
           'id': 10,
           'patient_id': 1,
@@ -381,9 +469,20 @@ void main() {
           ],
         }
       };
-      ApiService.testInstance = fakeApi;
-
-      await tester.pumpWidget(wrapWidget(const Scaffold(body: PrescriptionsFormScreen(id: 10))));
+      await tester.pumpWidget(
+        wrapWidget(
+          Scaffold(
+            body: PrescriptionsFormScreen(
+              id: 10,
+              patientService: PatientService(api: customApi),
+              prescriptionService: PrescriptionService(api: customApi),
+              roomService: RoomService(api: customApi),
+              generalService: GeneralService(api: customApi),
+            ),
+          ),
+          apiOverride: customApi,
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.textContaining('ACETAMINOFEN'), findsOneWidget);

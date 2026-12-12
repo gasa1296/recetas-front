@@ -1,5 +1,4 @@
-import 'dart:io' show Platform;
-import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform, kIsWeb, kReleaseMode;
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ApiConfig {
@@ -21,11 +20,14 @@ class ApiConfig {
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
-    if (!kIsWeb && Platform.isAndroid) {
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       url = url.replaceAll('localhost', '10.0.2.2').replaceAll('127.0.0.1', '10.0.2.2');
     }
     return validateReleaseUrl(url);
   }
 
+  static String get webBaseUrl => baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+
   static const Duration timeout = Duration(seconds: 30);
+  static const Duration uploadTimeout = Duration(minutes: 2);
 }

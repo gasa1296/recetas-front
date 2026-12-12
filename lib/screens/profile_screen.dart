@@ -8,12 +8,17 @@ import '../models/profile.dart';
 import '../models/specialty.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_storage.dart';
-import '../widgets/phone_list_field.dart';
-import '../widgets/signature_pad_dialog.dart';
 import '../widgets/api_error_banner.dart';
+import '../widgets/signature_pad_dialog.dart';
+import 'profile/widgets/profile_header_card.dart';
+import 'profile/widgets/profile_info_section.dart';
+import 'profile/widgets/profile_security_card.dart';
+import 'profile/widgets/profile_signature_section.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final ISignaturePinStorage? pinStorage;
+
+  const ProfileScreen({super.key, this.pinStorage});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -25,6 +30,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _hasPin = false;
   String _success = '';
   String _error = '';
+
+  ISignaturePinStorage _resolvePinStorage() {
+    if (widget.pinStorage != null) {
+      return widget.pinStorage!;
+    }
+    try {
+      return Provider.of<ISignaturePinStorage>(context, listen: false);
+    } catch (_) {
+      return SecureAuthStorage();
+    }
+  }
 
   @override
   void initState() {
@@ -59,53 +75,58 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _loadPinStatus() async {
-    final pin = await SecureAuthStorage().getSignaturePin();
+    final hasPin = await _resolvePinStorage().hasSignaturePin();
     if (mounted) {
-      setState(() => _hasPin = pin != null && pin.isNotEmpty);
+      setState(() => _hasPin = hasPin);
     }
   }
 
-  Future<void> _configureSignaturePin() async {
-    final pinController = TextEditingController();
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Configurar PIN de Firma Médica'),
-        content: TextField(
-          controller: pinController,
-          keyboardType: TextInputType.number,
-          obscureText: true,
-          maxLength: 6,
-          decoration: const InputDecoration(
-            labelText: 'Nuevo PIN (4 a 6 dígitos)',
-            hintText: 'Ej. 1234',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              final text = pinController.text.trim();
-              if (text.length >= 4 && int.tryParse(text) != null) {
-                Navigator.pop(ctx, true);
-              }
-            },
-            child: const Text('Guardar PIN'),
-          ),
-        ],
-      ),
-    );
-    final entered = pinController.text.trim();
-    pinController.dispose();
+  Future<bool> _verifyCurrentPinBeforeMutation() async {
+    final storage = _resolvePinStorage();
+    final lockout = await storage.getPinLockoutRemaining();
+    if (lockout != null && lockout.inSeconds > 0) {
+      if (mounted) {
+        final mins = (lockout.inSeconds / 60).ceil();
+        setState(() {
+          _error = 'PIN bloqueado temporalmente tras varios intentos fallidos. Intente en $mins min.';
+          _success = '';
+        });
+      }
+      return false;
+    }
 
-    if (saved == true && entered.length >= 4) {
-      await SecureAuthStorage().saveSignaturePin(entered);
+    if (!mounted) return false;
+    final result = await showDialog<_PinVerifyResult>(
+      context: context,
+      builder: (_) => _VerifyCurrentPinDialog(storage: storage),
+    );
+
+    if (result?.lockoutMinutes != null && mounted) {
+      setState(() {
+        _error = 'PIN bloqueado temporalmente. Intente en ${result!.lockoutMinutes} min.';
+        _success = '';
+      });
+    }
+    return result?.verified == true;
+  }
+
+  Future<void> _configureSignaturePin() async {
+    if (_hasPin) {
+      final verified = await _verifyCurrentPinBeforeMutation();
+      if (!verified || !mounted) return;
+    }
+
+    final entered = await showDialog<String>(
+      context: context,
+      builder: (_) => const _ConfigurePinDialog(),
+    );
+
+    if (entered != null && entered.length >= 4) {
+      await _resolvePinStorage().saveSignaturePin(entered);
       if (mounted) {
         setState(() {
           _hasPin = true;
+          _error = '';
           _success = 'PIN de seguridad para firma médica guardado en almacenamiento cifrado.';
         });
       }
@@ -113,12 +134,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _removeSignaturePin() async {
-    await SecureAuthStorage().clearSignaturePin();
+    if (_hasPin) {
+      final verified = await _verifyCurrentPinBeforeMutation();
+      if (!verified || !mounted) return;
+    }
+
+    await _resolvePinStorage().clearSignaturePin();
     if (mounted) {
       setState(() {
         _hasPin = false;
+        _error = '';
         _success = 'PIN de firma médica eliminado.';
       });
+    }
+  }
+
+  Future<void> _handleChangePassword() async {
+    final payload = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (_) => const _ChangePasswordDialog(),
+    );
+
+    if (payload != null && mounted) {
+      setState(() {
+        _loading = true;
+        _success = '';
+        _error = '';
+      });
+      try {
+        await context.read<AuthProvider>().updateProfile({
+          ..._form.toJson(),
+          ...payload,
+        });
+        if (mounted) {
+          setState(() => _success = 'Contraseña actualizada correctamente.');
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _error = e.toString());
+        }
+      } finally {
+        if (mounted) {
+          setState(() => _loading = false);
+        }
+      }
     }
   }
 
@@ -158,6 +217,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (ctx) => SignaturePadDialog(
         isProfileSaveOnly: true,
         initialSavedSignature: _form.savedSignature,
+        pinStorage: widget.pinStorage,
       ),
     );
 
@@ -179,7 +239,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         await _saveSignature(base64String);
       }
     } catch (e) {
-      setState(() => _error = 'Error al cargar imagen de firma: $e');
+      if (mounted) {
+        setState(() => _error = 'Error al cargar imagen de firma: $e');
+      }
     }
   }
 
@@ -215,6 +277,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _handleDeleteSignature() async {
+    final palette = context.palette;
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -230,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               foregroundColor: Colors.white,
             ),
             child: const Text('Eliminar'),
@@ -255,7 +318,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
         if (mounted) {
           setState(() {
-            _form = auth.user ?? _form.copyWith(savedSignature: null);
+            _form = auth.user ?? _form.copyWith(clearSavedSignature: true);
             _success = 'Firma guardada eliminada con éxito.';
             _loading = false;
           });
@@ -273,680 +336,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final authUser = context.watch<AuthProvider>().user;
+
     final initials = '${_form.firstName.isNotEmpty ? _form.firstName[0].toUpperCase() : ''}${_form.lastName.isNotEmpty ? _form.lastName[0].toUpperCase() : ''}';
     final fullName = '${_form.firstName} ${_form.lastName}'.trim();
-    final specialtyName = _form.specialty?.name.isNotEmpty == true ? _form.specialty!.name : 'Médico General / Especialista';
+    final specialtyName = _form.specialty?.name.isNotEmpty == true
+        ? _form.specialty!.name
+        : 'Médico General / Especialista';
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Hero Header de Perfil Médico
-        _buildHeroBanner(initials, fullName, specialtyName),
-        const SizedBox(height: 24),
+    final sigBytes = _form.hasSavedSignature ? _safeDecodeBase64(_form.savedSignature) : null;
 
-        if (_success.isNotEmpty) _buildAlert(_success, AppTheme.brandSuccess, Icons.check_circle_outline),
-        if (_error.isNotEmpty) ApiErrorBanner(error: _error, onDismiss: () => setState(() => _error = '')),
-
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final isWide = constraints.maxWidth > 900;
-            return isWide
-                ? Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: Column(
-                          children: [
-                            _buildPersonalInfoCard(),
-                            const SizedBox(height: 24),
-                            _buildSpecialtyCard(),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        flex: 4,
-                        child: Column(
-                          children: [
-                            _buildSignatureCard(),
-                            const SizedBox(height: 24),
-                            _buildSecurityCard(),
-                            const SizedBox(height: 24),
-                            _buildSaveActionCard(),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                : Column(
-                    children: [
-                      _buildPersonalInfoCard(),
-                      const SizedBox(height: 24),
-                      _buildSpecialtyCard(),
-                      const SizedBox(height: 24),
-                      _buildSignatureCard(),
-                      const SizedBox(height: 24),
-                      _buildSecurityCard(),
-                      const SizedBox(height: 24),
-                      _buildSaveActionCard(),
-                    ],
-                  );
-          },
-        ),
-      ],
+    final infoSection = ProfileInfoSection(
+      form: _form,
+      onFormChanged: (updated) => setState(() => _form = updated),
     );
-  }
 
-  Widget _buildHeroBanner(String initials, String fullName, String specialtyName) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
-        final avatar = CircleAvatar(
-          radius: isMobile ? 30 : 36,
-          backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-          child: Text(
-            initials.isNotEmpty ? initials : 'DR',
-            style: TextStyle(
-              fontSize: isMobile ? 20 : 24,
-              fontWeight: FontWeight.bold,
-              color: AppTheme.brandAccent,
-            ),
-          ),
-        );
-
-        final details = Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  fullName.isNotEmpty ? fullName : 'Doctor',
-                  style: TextStyle(
-                    fontSize: isMobile ? 18 : 22,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.brandSuccess.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.verified, size: 14, color: AppTheme.brandSuccess),
-                      SizedBox(width: 4),
-                      Text(
-                        'Médico Certificado',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: AppTheme.brandSuccess,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              specialtyName,
-              style: const TextStyle(fontSize: 14, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
-            ),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.email_outlined, size: 14, color: AppTheme.brandSecondary),
-                    const SizedBox(width: 6),
-                    Text(
-                      _form.email,
-                      style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
-                    ),
-                  ],
-                ),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.badge_outlined, size: 14, color: AppTheme.brandSecondary),
-                    const SizedBox(width: 6),
-                    Text(
-                      'C.I.: ${_form.identification}',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        );
-
-        return Container(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              avatar,
-              SizedBox(width: isMobile ? 14 : 20),
-              Expanded(child: details),
-            ],
-          ),
-        );
-      },
+    final signatureSection = ProfileSignatureSection(
+      hasSavedSignature: _form.hasSavedSignature,
+      signatureBytes: sigBytes,
+      loading: _loading,
+      onDrawSignature: _handleDrawSignature,
+      onUploadSignature: _handleUploadSignatureImage,
+      onDeleteSignature: _handleDeleteSignature,
     );
-  }
 
-  Widget _buildPersonalInfoCard() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 550;
-
-        final firstNameField = _buildField(
-          'Nombre',
-          TextFormField(
-            initialValue: _form.firstName,
-            decoration: const InputDecoration(hintText: 'Ej. Pauline'),
-            onChanged: (v) => _form = _form.copyWith(firstName: v),
-          ),
-        );
-
-        final lastNameField = _buildField(
-          'Apellido',
-          TextFormField(
-            initialValue: _form.lastName,
-            decoration: const InputDecoration(hintText: 'Ej. Bergstrom'),
-            onChanged: (v) => _form = _form.copyWith(lastName: v),
-          ),
-        );
-
-        final idField = _buildField(
-          'Cédula / Identificación',
-          TextFormField(
-            initialValue: _form.identification,
-            decoration: const InputDecoration(hintText: 'Ej. V-12345678'),
-            onChanged: (v) => _form = _form.copyWith(identification: v),
-          ),
-        );
-
-        final emailField = _buildField(
-          'Correo Electrónico',
-          TextFormField(
-            initialValue: _form.email,
-            keyboardType: TextInputType.emailAddress,
-            decoration: const InputDecoration(hintText: 'correo@ejemplo.com'),
-            onChanged: (v) => _form = _form.copyWith(email: v),
-          ),
-        );
-
-        return Container(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.person_outline, color: AppTheme.brandAccent, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Datos Personales y de Contacto',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              if (isMobile) ...[
-                firstNameField,
-                const SizedBox(height: 16),
-                lastNameField,
-                const SizedBox(height: 16),
-                idField,
-                const SizedBox(height: 16),
-                emailField,
-              ] else ...[
-                Row(
-                  children: [
-                    Expanded(child: firstNameField),
-                    const SizedBox(width: 16),
-                    Expanded(child: lastNameField),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(child: idField),
-                    const SizedBox(width: 16),
-                    Expanded(child: emailField),
-                  ],
-                ),
-              ],
-              const SizedBox(height: 16),
-              PhoneListField(
-                label: 'Teléfonos de Contacto',
-                phones: _form.phone,
-                onChanged: (v) => setState(() => _form = _form.copyWith(phone: v)),
-              ),
-            ],
-          ),
-        );
-      },
+    final securitySection = ProfileSecurityCard(
+      hasValidCertificate: authUser?.hasValidCertificate ?? false,
+      certificateExpiresAt: authUser?.certificateExpiresAt,
+      hasPin: _hasPin,
+      loading: _loading,
+      onConfigurePin: _configureSignaturePin,
+      onRemovePin: _removeSignaturePin,
+      onChangePassword: _handleChangePassword,
     );
-  }
 
-  Widget _buildSpecialtyCard() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 550;
-
-        final regField = _buildField(
-          'Registro MPPS / Matrícula',
-          TextFormField(
-            initialValue: _form.specialty?.identification.medicRegistration ?? '',
-            decoration: const InputDecoration(hintText: 'Ej. 758056'),
-            onChanged: (v) {
-              setState(() {
-                _form = _form.copyWith(
-                  specialty: Specialty(
-                    id: _form.specialty?.id,
-                    name: _form.specialty?.name ?? '',
-                    identification: SpecialtyIdentification(
-                      medicSociety: _form.specialty?.identification.medicSociety ?? '',
-                      medicRegistration: v,
-                    ),
-                  ),
-                );
-              });
-            },
-          ),
-        );
-
-        final societyField = _buildField(
-          'Colegio de Médicos / Sociedad',
-          TextFormField(
-            initialValue: _form.specialty?.identification.medicSociety ?? '',
-            decoration: const InputDecoration(hintText: 'Ej. 136550'),
-            onChanged: (v) {
-              setState(() {
-                _form = _form.copyWith(
-                  specialty: Specialty(
-                    id: _form.specialty?.id,
-                    name: _form.specialty?.name ?? '',
-                    identification: SpecialtyIdentification(
-                      medicSociety: v,
-                      medicRegistration: _form.specialty?.identification.medicRegistration ?? '',
-                    ),
-                  ),
-                );
-              });
-            },
-          ),
-        );
-
-        return Container(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Row(
-                children: [
-                  Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Especialidad Médica y Colegiatura',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              _buildField(
-                'Nombre de la Especialidad',
-                TextFormField(
-                  initialValue: _form.specialty?.name ?? '',
-                  decoration: const InputDecoration(hintText: 'Ej. Pediatría, Medicina Interna, Cardiología'),
-                  onChanged: (v) {
-                    setState(() {
-                      _form = _form.copyWith(
-                        specialty: Specialty(
-                          id: _form.specialty?.id,
-                          name: v,
-                          identification: _form.specialty?.identification ?? SpecialtyIdentification(),
-                        ),
-                      );
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              if (isMobile) ...[
-                regField,
-                const SizedBox(height: 16),
-                societyField,
-              ] else ...[
-                Row(
-                  children: [
-                    Expanded(child: regField),
-                    const SizedBox(width: 16),
-                    Expanded(child: societyField),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildSignatureCard() {
-    final hasSig = _form.hasSavedSignature;
-    final sigBytes = hasSig ? _safeDecodeBase64(_form.savedSignature) : null;
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppTheme.brandPrimary.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.draw_rounded, color: AppTheme.brandPrimary, size: 18),
-              ),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Firma Médica Manuscrita',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                ),
-              ),
-              if (hasSig)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0xFF86EFAC)),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.check_circle_rounded, size: 12, color: Color(0xFF15803D)),
-                      SizedBox(width: 4),
-                      Text(
-                        'Activa',
-                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF15803D)),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          const Text(
-            'Firma gráfica que se estampará en las recetas emitidas.',
-            style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
-          ),
-          const SizedBox(height: 16),
-          if (hasSig) ...[
-            Container(
-              width: double.infinity,
-              height: 120,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.03),
-                    blurRadius: 4,
-                    offset: const Offset(0, 1),
-                  ),
-                ],
-              ),
-              child: Center(
-                child: sigBytes != null
-                    ? Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Image.memory(sigBytes, fit: BoxFit.contain),
-                      )
-                    : const Text(
-                        'Firma registrada (vista previa no disponible)',
-                        style: TextStyle(fontSize: 11, color: Colors.grey),
-                      ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _loading ? null : _handleDrawSignature,
-                  icon: const Icon(Icons.edit, size: 15),
-                  label: const Text('Trazar Nueva', style: TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _loading ? null : _handleUploadSignatureImage,
-                  icon: const Icon(Icons.upload_file_rounded, size: 15),
-                  label: const Text('Subir Imagen', style: TextStyle(fontSize: 12)),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _loading ? null : _handleDeleteSignature,
-                  icon: const Icon(Icons.delete_outline, size: 15, color: AppTheme.brandError),
-                  label: const Text('Eliminar', style: TextStyle(fontSize: 12, color: AppTheme.brandError)),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  ),
-                ),
-              ],
-            ),
-          ] else ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
-              ),
-              child: Column(
-                children: [
-                  Icon(Icons.history_edu_rounded, size: 36, color: Colors.grey.shade400),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'No tienes una firma guardada.',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.brandText),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Regístrala una vez para estamparla automáticamente en tus recetas médicas.',
-                    style: TextStyle(fontSize: 11.5, color: AppTheme.brandTextSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      ElevatedButton.icon(
-                        onPressed: _loading ? null : _handleDrawSignature,
-                        icon: const Icon(Icons.draw_rounded, size: 16),
-                        label: const Text('Trazar Firma', style: TextStyle(fontSize: 12)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton.icon(
-                        onPressed: _loading ? null : _handleUploadSignatureImage,
-                        icon: const Icon(Icons.upload_file_rounded, size: 16),
-                        label: const Text('Subir Imagen', style: TextStyle(fontSize: 12)),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSecurityCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.security, color: Color(0xFF0284C7), size: 20),
-              SizedBox(width: 8),
-              Text(
-                'Firma Digital y Certificado X.509',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF0FDF4),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFBBF7D0)),
-            ),
-            child: const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(Icons.check_circle, size: 18, color: AppTheme.brandSuccess),
-                    SizedBox(width: 8),
-                    Text(
-                      'Certificado Activo y Válido',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF166534)),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 6),
-                Text(
-                  'Todas las recetas emitidas son firmadas criptográficamente con algoritmo SHA-256 / RSA 2048 y selladas con timestamp.',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF15803D)),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          _buildInfoRow('Estándar Criptográfico', 'X.509 v3 / PKCS#12'),
-          _buildInfoRow('Algoritmo de Hash', 'SHA-256 with RSA'),
-          _buildInfoRow('Emisor', 'Sistema CreaMed'),
-          _buildInfoRow('Verificación', 'QR Público y Hash Criptográfico'),
-          const Divider(height: 24),
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'PIN Local de Firma Guardada',
-                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                    ),
-                    Text(
-                      'Solicita confirmación de PIN al emitir recetas con firma guardada.',
-                      style: TextStyle(fontSize: 11.5, color: AppTheme.brandTextSecondary),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              if (_hasPin)
-                TextButton(
-                  onPressed: _removeSignaturePin,
-                  child: const Text('Quitar PIN', style: TextStyle(color: AppTheme.brandError)),
-                ),
-              OutlinedButton(
-                onPressed: _configureSignaturePin,
-                child: Text(_hasPin ? 'Cambiar PIN' : 'Configurar PIN'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary)),
-          Text(value, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildSaveActionCard() {
-    return Container(
+    final saveCard = Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -962,7 +392,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 : const Icon(Icons.save_outlined, size: 18),
             label: Text(_loading ? 'Guardando cambios...' : 'Guardar Cambios'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -972,18 +402,59 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ],
       ),
     );
-  }
 
-  Widget _buildField(String label, Widget child) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+        ProfileHeaderCard(
+          initials: initials,
+          fullName: fullName,
+          specialtyName: specialtyName,
+          email: _form.email,
+          identification: _form.identification,
+          isMedicVerified: authUser?.isMedicVerified ?? false,
         ),
-        const SizedBox(height: 6),
-        child,
+        const SizedBox(height: 24),
+
+        if (_success.isNotEmpty) _buildAlert(_success, palette.success, Icons.check_circle_outline),
+        if (_error.isNotEmpty) ApiErrorBanner(error: _error, onDismiss: () => setState(() => _error = '')),
+
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isWide = constraints.maxWidth > 900;
+            return isWide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: infoSection),
+                      const SizedBox(width: 24),
+                      Expanded(
+                        flex: 4,
+                        child: Column(
+                          children: [
+                            signatureSection,
+                            const SizedBox(height: 24),
+                            securitySection,
+                            const SizedBox(height: 24),
+                            saveCard,
+                          ],
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      infoSection,
+                      const SizedBox(height: 24),
+                      signatureSection,
+                      const SizedBox(height: 24),
+                      securitySection,
+                      const SizedBox(height: 24),
+                      saveCard,
+                    ],
+                  );
+          },
+        ),
       ],
     );
   }
@@ -1009,6 +480,228 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PinVerifyResult {
+  final bool verified;
+  final int? lockoutMinutes;
+
+  const _PinVerifyResult({this.verified = false, this.lockoutMinutes});
+}
+
+class _VerifyCurrentPinDialog extends StatefulWidget {
+  final ISignaturePinStorage storage;
+
+  const _VerifyCurrentPinDialog({required this.storage});
+
+  @override
+  State<_VerifyCurrentPinDialog> createState() => _VerifyCurrentPinDialogState();
+}
+
+class _VerifyCurrentPinDialogState extends State<_VerifyCurrentPinDialog> {
+  final _controller = TextEditingController();
+  String? _dialogError;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Verificar PIN Actual'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Ingrese su PIN actual para autorizar el cambio en su configuración de firma.',
+            style: TextStyle(fontSize: 13),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            obscureText: true,
+            maxLength: 6,
+            decoration: InputDecoration(
+              labelText: 'PIN actual',
+              errorText: _dialogError,
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, const _PinVerifyResult()),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () async {
+            final entered = _controller.text.trim();
+            if (entered.isEmpty) {
+              setState(() => _dialogError = 'Ingrese su PIN actual');
+              return;
+            }
+            final ok = await widget.storage.verifySignaturePin(entered);
+            if (!context.mounted) return;
+            if (ok) {
+              Navigator.pop(context, const _PinVerifyResult(verified: true));
+            } else {
+              final remaining = await widget.storage.getPinLockoutRemaining();
+              if (!context.mounted) return;
+              if (remaining != null && remaining.inSeconds > 0) {
+                final mins = (remaining.inSeconds / 60).ceil();
+                Navigator.pop(context, _PinVerifyResult(lockoutMinutes: mins));
+              } else {
+                setState(() => _dialogError = 'PIN actual incorrecto');
+              }
+            }
+          },
+          child: const Text('Verificar'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ConfigurePinDialog extends StatefulWidget {
+  const _ConfigurePinDialog();
+
+  @override
+  State<_ConfigurePinDialog> createState() => _ConfigurePinDialogState();
+}
+
+class _ConfigurePinDialogState extends State<_ConfigurePinDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Configurar PIN de Firma Médica'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.number,
+        obscureText: true,
+        maxLength: 6,
+        decoration: const InputDecoration(
+          labelText: 'Nuevo PIN (4 a 6 dígitos)',
+          hintText: 'Ej. 1234',
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            final text = _controller.text.trim();
+            if (text.length >= 4 && int.tryParse(text) != null) {
+              Navigator.pop(context, text);
+            }
+          },
+          child: const Text('Guardar PIN'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChangePasswordDialog extends StatefulWidget {
+  const _ChangePasswordDialog();
+
+  @override
+  State<_ChangePasswordDialog> createState() => _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
+  final _currentCtrl = TextEditingController();
+  final _newCtrl = TextEditingController();
+  final _confirmCtrl = TextEditingController();
+  String? _dialogError;
+
+  @override
+  void dispose() {
+    _currentCtrl.dispose();
+    _newCtrl.dispose();
+    _confirmCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Cambiar Contraseña'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _currentCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Contraseña actual'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _newCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Nueva contraseña (mín. 8 caracteres)'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirmCtrl,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Confirmar nueva contraseña'),
+            ),
+            if (_dialogError != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _dialogError!,
+                style: TextStyle(color: context.palette.error, fontSize: 12),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            if (_currentCtrl.text.isEmpty) {
+              setState(() => _dialogError = 'Ingrese su contraseña actual');
+              return;
+            }
+            if (_newCtrl.text.length < 8) {
+              setState(() => _dialogError = 'La nueva contraseña debe tener al menos 8 caracteres');
+              return;
+            }
+            if (_newCtrl.text != _confirmCtrl.text) {
+              setState(() => _dialogError = 'Las contraseñas no coinciden');
+              return;
+            }
+            Navigator.pop(context, {
+              'current_password': _currentCtrl.text,
+              'password': _newCtrl.text,
+              'password_confirmation': _confirmCtrl.text,
+            });
+          },
+          child: const Text('Actualizar'),
+        ),
+      ],
     );
   }
 }

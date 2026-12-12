@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../config/theme.dart';
 import '../models/patient.dart';
 import '../services/patient_service.dart';
 
@@ -116,13 +117,14 @@ class _PatientSelectorState extends State<PatientSelector> {
   @override
   Widget build(BuildContext context) {
     final hasMore = _page < _lastPage;
+    final palette = context.palette;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Identificación (Buscar/Nuevo) *',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: palette.textPrimary),
         ),
         const SizedBox(height: 4),
         TextFormField(
@@ -139,16 +141,9 @@ class _PatientSelectorState extends State<PatientSelector> {
             margin: const EdgeInsets.only(top: 4),
             constraints: const BoxConstraints(maxHeight: 240),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+              color: palette.surface,
+              border: Border.all(color: palette.border),
               borderRadius: BorderRadius.circular(6),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: ListView.builder(
               controller: _scrollController,

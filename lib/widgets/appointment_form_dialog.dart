@@ -148,11 +148,13 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final isEditing = widget.appointment != null;
     final startsAt = DateTime(_date.year, _date.month, _date.day, _startTime.hour, _startTime.minute);
     final endsAt = startsAt.add(Duration(minutes: _durationMinutes));
 
     return Dialog(
+      backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 550),
@@ -172,15 +174,15 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.calendar_month, color: AppTheme.brandPrimary, size: 28),
+                            Icon(Icons.calendar_month, color: palette.accent, size: 28),
                             const SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 isEditing ? 'Editar Cita Médica' : 'Programar Nueva Cita',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandText,
+                                  color: palette.textPrimary,
                                 ),
                               ),
                             ),
@@ -280,7 +282,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Text('Duración estimada:', style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary)),
+                                Text('Duración estimada:', style: TextStyle(fontSize: 13, color: palette.textSecondary)),
                                 const SizedBox(width: 8),
                                 DropdownButton<int>(
                                   value: _durationMinutes,
@@ -299,7 +301,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                             ),
                             Text(
                               'Fin: ${DateFormat('HH:mm').format(endsAt)}',
-                              style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.brandPrimaryLight),
+                              style: TextStyle(fontWeight: FontWeight.bold, color: palette.accent),
                             ),
                           ],
                         ),
@@ -388,7 +390,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                               icon: const Icon(Icons.check, size: 18),
                               label: Text(widget.onSave != null ? 'Guardar Cita' : (isEditing ? 'Guardar Cambios' : 'Agendar Cita')),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.brandPrimary,
+                                backgroundColor: palette.accent,
                                 foregroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                               ),

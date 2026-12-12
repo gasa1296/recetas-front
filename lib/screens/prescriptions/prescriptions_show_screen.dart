@@ -1,9 +1,10 @@
+import 'dart:developer';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:provider/provider.dart';
-import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
+import 'package:printing/printing.dart';
+import 'package:provider/provider.dart';
 import '../../config/api_config.dart';
 import '../../config/theme.dart';
 import '../../models/appointment.dart';
@@ -14,17 +15,18 @@ import '../../providers/prescriptions_provider.dart';
 import '../../providers/templates_provider.dart';
 import '../../services/appointment_service.dart';
 import '../../services/prescription_service.dart';
+import '../../widgets/api_error_banner.dart';
 import '../../widgets/appointment_form_dialog.dart';
 import '../../widgets/signature_pad_dialog.dart';
-import '../../widgets/api_error_banner.dart';
-import 'dart:developer';
 import 'widgets/clinical_alerts_banner.dart';
 import 'widgets/prescription_appointments_card.dart';
 import 'widgets/prescription_dispensations_card.dart';
-import 'widgets/prescription_status_badge.dart';
-import 'widgets/prescription_patient_card.dart';
-import 'widgets/prescription_vitals_summary.dart';
 import 'widgets/prescription_medicaments_card.dart';
+import 'widgets/prescription_patient_card.dart';
+import 'widgets/prescription_prescriber_card.dart';
+import 'widgets/prescription_show_header.dart';
+import 'widgets/prescription_status_action_banner.dart';
+import 'widgets/prescription_vitals_summary.dart';
 
 class PrescriptionsShowScreen extends StatefulWidget {
   final int id;
@@ -96,7 +98,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           _loadingAppointments = false;
         });
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         setState(() => _loadingAppointments = false);
       }
@@ -125,9 +127,9 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         await _loadAppointments();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Cita de control agendada con éxito!'),
-              backgroundColor: Color(0xFF166534),
+            SnackBar(
+              content: const Text('¡Cita de control agendada con éxito!'),
+              backgroundColor: context.palette.success,
             ),
           );
         }
@@ -247,9 +249,9 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             _loading = false;
           });
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Récipe médico emitido, sellado y firmado con éxito!'),
-              backgroundColor: Color(0xFF166534),
+            SnackBar(
+              content: const Text('¡Récipe médico emitido, sellado y firmado con éxito!'),
+              backgroundColor: context.palette.success,
             ),
           );
         }
@@ -267,6 +269,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
 
   Future<void> _handleNullPrescription() async {
     if (_prescription == null) return;
+    final palette = context.palette;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -282,7 +285,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFDC2626),
+              backgroundColor: palette.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -320,6 +323,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   Future<void> _handleResendPrescription() async {
     if (_prescription == null) return;
     final patientEmail = _prescription!.patient?.email;
+    final palette = context.palette;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -339,7 +343,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             ElevatedButton.icon(
               icon: const Icon(Icons.send_rounded, size: 18),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0284C7),
+                backgroundColor: palette.accent,
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.pop(ctx, true),
@@ -358,7 +362,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text('¡Receta reenviada con éxito a $patientEmail!'),
-              backgroundColor: const Color(0xFF166534),
+              backgroundColor: palette.success,
             ),
           );
         }
@@ -380,15 +384,15 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     if (hash == null || hash.trim().isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Esta receta no dispone de un código de verificación criptográfico emitido.'),
-            backgroundColor: Color(0xFFB45309),
+          SnackBar(
+            content: const Text('Esta receta no dispone de un código de verificación criptográfico emitido.'),
+            backgroundColor: context.palette.warning,
           ),
         );
       }
       return;
     }
-    final url = '${ApiConfig.baseUrl}/public/prescriptions/$hash';
+    final url = '${ApiConfig.webBaseUrl}/public/prescriptions/$hash';
 
     await Clipboard.setData(ClipboardData(text: url));
     if (mounted) {
@@ -411,8 +415,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     final hash = p.prescriptionHash;
     if (hash == null || hash.trim().isEmpty) return;
 
-    final baseUri = ApiConfig.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
-    final verifyUrl = '$baseUri/public/prescriptions/$hash';
+    final verifyUrl = '${ApiConfig.webBaseUrl}/public/prescriptions/$hash';
     final patientName = p.patient != null ? '${p.patient!.firstName} ${p.patient!.lastName}'.trim() : 'Paciente';
     final msg = 'Hola $patientName, su récipe médico electrónico #${p.id} emitido con CreaMed está disponible. '
         'Verifique y descargue el documento aquí: $verifyUrl '
@@ -421,9 +424,9 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     await Clipboard.setData(ClipboardData(text: msg));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mensaje para WhatsApp/SMS copiado al portapapeles con el enlace de verificación.'),
-          backgroundColor: Color(0xFF059669),
+        SnackBar(
+          content: const Text('Mensaje para WhatsApp/SMS copiado al portapapeles con el enlace de verificación.'),
+          backgroundColor: context.palette.success,
         ),
       );
     }
@@ -434,11 +437,11 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     setState(() => _loading = true);
     try {
       final cloned = await context.read<PrescriptionsProvider>().clonePrescription(_prescription!.id!);
-      if (mounted && context.mounted) {
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Tratamiento repetido en un nuevo borrador.'),
-            backgroundColor: Color(0xFF166534),
+          SnackBar(
+            content: const Text('Tratamiento repetido en un nuevo borrador.'),
+            backgroundColor: context.palette.success,
           ),
         );
         context.go('/prescriptions/${cloned.id}/edit');
@@ -506,7 +509,10 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildHeader(),
+        PrescriptionShowHeader(
+          prescription: _prescription,
+          onSaveAsTemplate: _saveAsTemplate,
+        ),
         const SizedBox(height: 24),
         if (_loading)
           const Padding(
@@ -514,172 +520,41 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             child: Center(child: CircularProgressIndicator()),
           )
         else if (_error.isNotEmpty)
-          _buildError()
+          ApiErrorBanner(
+            error: _error,
+            onDismiss: () => setState(() => _error = ''),
+          )
         else if (_prescription != null)
           _buildContent(),
       ],
     );
   }
 
-  Widget _buildHeader() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 700;
-
-        return Container(
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (isMobile) ...[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'INFORMACIÓN DE LA RECETA',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
-                          ),
-                          const SizedBox(height: 4),
-                          const Text(
-                            'Detalles de la receta',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (_prescription != null)
-                      PrescriptionStatusBadge.fromPrescription(
-                        _prescription!,
-                        fontSize: 11,
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    if (_prescription != null)
-                      OutlinedButton.icon(
-                        onPressed: _saveAsTemplate,
-                        icon: const Icon(Icons.bookmark_add_outlined, size: 16),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF0F9FF),
-                          foregroundColor: AppTheme.brandPrimary,
-                          side: const BorderSide(color: AppTheme.brandBorder),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        ),
-                        label: const Text('Guardar como plantilla', style: TextStyle(fontSize: 12)),
-                      ),
-                    OutlinedButton(
-                      onPressed: () => context.go('/prescriptions'),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: const Color(0xFFF1F5F9),
-                        foregroundColor: const Color(0xFF374151),
-                        side: const BorderSide(color: AppTheme.brandBorder),
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                      ),
-                      child: const Text('Volver a la lista', style: TextStyle(fontSize: 12)),
-                    ),
-                  ],
-                ),
-              ] else ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'INFORMACIÓN DE LA RECETA',
-                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
-                          ),
-                          const SizedBox(height: 6),
-                          const Text(
-                            'Detalles de la receta',
-                            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        if (_prescription != null) ...[
-                          PrescriptionStatusBadge.fromPrescription(_prescription!),
-                          const SizedBox(width: 8),
-                          OutlinedButton.icon(
-                            onPressed: _saveAsTemplate,
-                            icon: const Icon(Icons.bookmark_add_outlined, size: 18),
-                            style: OutlinedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF0F9FF),
-                              foregroundColor: AppTheme.brandPrimary,
-                              side: const BorderSide(color: AppTheme.brandBorder),
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                            ),
-                            label: const Text('Guardar como plantilla'),
-                          ),
-                        ],
-                        const SizedBox(width: 12),
-                        OutlinedButton(
-                          onPressed: () => context.go('/prescriptions'),
-                          style: OutlinedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF1F5F9),
-                            foregroundColor: const Color(0xFF374151),
-                            side: const BorderSide(color: AppTheme.brandBorder),
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                          ),
-                          child: const Text('Volver a la lista'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildError() {
-    return ApiErrorBanner(
-      error: _error,
-      onDismiss: () => setState(() => _error = ''),
-    );
-  }
-
   Widget _buildSection({required String title, required List<Widget> children}) {
+    final palette = context.palette;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Container(width: 4, height: 20, decoration: BoxDecoration(
-                color: AppTheme.brandPrimary,
-                borderRadius: BorderRadius.circular(2),
-              )),
+              Container(
+                width: 4,
+                height: 20,
+                decoration: BoxDecoration(
+                  color: palette.primary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
               const SizedBox(width: 10),
-              Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
+              Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: palette.primary)),
             ],
           ),
           const SizedBox(height: 16),
@@ -690,6 +565,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   }
 
   Widget _infoItem(String label, String value, {Color? valueColor, bool mono = false}) {
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Column(
@@ -697,7 +573,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         children: [
           Text(
             label.toUpperCase(),
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary, letterSpacing: 0.8),
+            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: palette.primary, letterSpacing: 0.8),
           ),
           const SizedBox(height: 2),
           Text(
@@ -705,7 +581,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w500,
-              color: valueColor ?? AppTheme.brandPrimaryLight,
+              color: valueColor ?? palette.textPrimary,
               fontFamily: mono ? 'monospace' : null,
             ),
           ),
@@ -715,11 +591,22 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
   }
 
   Widget _buildContent() {
+    final palette = context.palette;
     final p = _prescription!;
 
     return Column(
       children: [
-        _buildStatusActionBanner(p),
+        PrescriptionStatusActionBanner(
+          prescription: p,
+          onCopyVerificationLink: _copyVerificationLink,
+          onDownloadPdf: _downloadPdf,
+          onSharePdf: _sharePdf,
+          onShareWhatsApp: _shareViaWhatsAppMessage,
+          onRepeatPrescription: _handleRepeatPrescription,
+          onResendPrescription: _handleResendPrescription,
+          onNullPrescription: _handleNullPrescription,
+          onSignAndEmit: _handleSignAndEmit,
+        ),
         if (p.clinicalAlerts.isNotEmpty) ...[
           const SizedBox(height: 12),
           ClinicalAlertsBanner(alerts: p.clinicalAlerts),
@@ -732,7 +619,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
                 children: [
                   PrescriptionPatientCard(patient: p.patient),
                   const SizedBox(height: 12),
-                  _buildPrescriberCard(p),
+                  PrescriptionPrescriberCard(prescription: p),
                 ],
               );
             }
@@ -741,7 +628,7 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
               children: [
                 Expanded(child: PrescriptionPatientCard(patient: p.patient)),
                 const SizedBox(width: 8),
-                Expanded(child: _buildPrescriberCard(p)),
+                Expanded(child: PrescriptionPrescriberCard(prescription: p)),
               ],
             );
           },
@@ -749,7 +636,16 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
         const SizedBox(height: 8),
         PrescriptionVitalsSummary(prescription: p),
         const SizedBox(height: 8),
-        _buildDiagnosisSection(p),
+        _buildSection(
+          title: 'Diagnóstico y tratamiento',
+          children: [
+            if (p.allergy != null && p.allergy!.isNotEmpty)
+              _infoItem('Alergias', p.allergy!, valueColor: palette.error),
+            _infoItem('Diagnóstico', p.diagnostic ?? '-', valueColor: palette.textPrimary),
+            if (p.diet != null && p.diet!.isNotEmpty)
+              _infoItem('Dieta', p.diet!, valueColor: palette.textPrimary),
+          ],
+        ),
         const SizedBox(height: 8),
         PrescriptionMedicamentsCard(medicaments: p.medicaments),
         const SizedBox(height: 8),
@@ -768,281 +664,9 @@ class _PrescriptionsShowScreenState extends State<PrescriptionsShowScreen> {
           const SizedBox(height: 8),
           _buildSection(
             title: 'Notas adicionales / Advertencias al Farmacéutico',
-            children: [Text(p.comments!, style: const TextStyle(fontSize: 15, color: AppTheme.brandPrimaryLight))],
+            children: [Text(p.comments!, style: TextStyle(fontSize: 15, color: palette.textPrimary))],
           ),
         ],
-      ],
-    );
-  }
-
-  Widget _buildStatusActionBanner(Prescription p) {
-    if (p.isNulled) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFAF5FF),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFD8B4FE)),
-        ),
-        child: const Row(
-          children: [
-            Icon(Icons.cancel, color: Color(0xFF9333EA), size: 28),
-            SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Receta Médica Anulada',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Color(0xFF6B21A8)),
-                  ),
-                  SizedBox(height: 2),
-                  Text(
-                    'Esta receta médica ha sido revocada por el facultativo emisor. Carece de validez legal y farmacéutica.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF7E22CE)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (p.isActive || p.isPartiallyDispensed || p.isFullyDispensed) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0FDF4),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFBBF7D0)),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.verified, color: Color(0xFF16A34A), size: 26),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    p.isFullyDispensed
-                        ? 'Récipe completamente dispensado'
-                        : (p.isPartiallyDispensed ? 'Récipe parcialmente dispensado' : 'Récipe oficial emitido y firmado'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
-                  ),
-                ),
-                if (p.expiresAt != null)
-                  Text(
-                    'Expira: ${p.expiresAt}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF15803D), fontWeight: FontWeight.w500),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Wrap(
-              spacing: 12,
-              runSpacing: 10,
-              children: [
-                ElevatedButton.icon(
-                  onPressed: _copyVerificationLink,
-                  icon: const Icon(Icons.qr_code_2, size: 18),
-                  label: const Text('Copiar enlace QR de verificación'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF15803D),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _downloadPdf,
-                  icon: const Icon(Icons.print, size: 18),
-                  label: const Text('Ver / Imprimir PDF'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF166534),
-                    side: const BorderSide(color: Color(0xFF86EFAC)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _sharePdf,
-                  icon: const Icon(Icons.share, size: 18),
-                  label: const Text('Compartir / Guardar PDF'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1D4ED8),
-                    side: const BorderSide(color: Color(0xFF93C5FD)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _shareViaWhatsAppMessage,
-                  icon: const Icon(Icons.chat_outlined, size: 18),
-                  label: const Text('Copiar para WhatsApp'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF059669),
-                    side: const BorderSide(color: Color(0xFF6EE7B7)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: _handleRepeatPrescription,
-                  icon: const Icon(Icons.repeat_rounded, size: 18),
-                  label: const Text('Repetir tratamiento'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.brandPrimary,
-                    side: const BorderSide(color: AppTheme.brandBorder),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                  ),
-                ),
-                if (p.isActive) ...[
-                  ElevatedButton.icon(
-                    onPressed: _handleResendPrescription,
-                    icon: const Icon(Icons.send_rounded, size: 18),
-                    label: const Text('Reenviar al paciente'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0284C7),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    ),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _handleNullPrescription,
-                    icon: const Icon(Icons.block, size: 18, color: Color(0xFFDC2626)),
-                    label: const Text('Anular receta', style: TextStyle(color: Color(0xFFDC2626))),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFDC2626),
-                      side: const BorderSide(color: Color(0xFFFCA5A5)),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-      );
-    }
-
-    if (p.isDraft) {
-      return Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFFFBEB),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFFDE68A)),
-        ),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final isCompact = constraints.maxWidth < 600;
-            final content = Row(
-              children: [
-                const Icon(Icons.edit_note, color: Color(0xFFD97706), size: 36),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Receta en modo Borrador',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
-                      ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Esta receta aún no ha sido emitida formalmente. Puede modificarla o firmarla con su rúbrica para sellar el récipe oficial.',
-                        style: TextStyle(fontSize: 13, color: Color(0xFFB45309)),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            );
-
-            final actions = Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => context.go('/prescriptions/${p.id}/edit'),
-                  icon: const Icon(Icons.edit, size: 16),
-                  label: const Text('Editar'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF92400E),
-                    side: const BorderSide(color: Color(0xFFFCD34D)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
-                ),
-                ElevatedButton.icon(
-                  onPressed: _handleSignAndEmit,
-                  icon: const Icon(Icons.draw, size: 18),
-                  label: const Text('Firmar y Emitir'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandPrimary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                  ),
-                ),
-              ],
-            );
-
-            if (isCompact) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  content,
-                  const SizedBox(height: 14),
-                  actions,
-                ],
-              );
-            }
-
-            return Row(
-              children: [
-                Expanded(child: content),
-                const SizedBox(width: 16),
-                actions,
-              ],
-            );
-          },
-        ),
-      );
-    }
-
-    return const SizedBox.shrink();
-  }
-
-  Widget _buildPrescriberCard(Prescription p) {
-    return _buildSection(
-      title: 'Información del prescriptor',
-      children: [
-        _infoItem('Doctor', p.user?.fullName ?? ''),
-        if (p.user?.identification.isNotEmpty == true)
-          _infoItem('Cédula de Identidad', p.user!.identification, mono: true),
-        if (p.specialty?.identification.medicRegistration.isNotEmpty == true)
-          _infoItem('Registro MPPS', p.specialty!.identification.medicRegistration, mono: true),
-        if (p.specialty?.name.isNotEmpty == true)
-          _infoItem('Especialidad', p.specialty!.name),
-        if (p.room != null) ...[
-          _infoItem('Consultorio', p.room!.name),
-          if (p.room!.identification.isNotEmpty)
-            _infoItem('RIF del Establecimiento', p.room!.identification, mono: true),
-          if (p.room!.address.isNotEmpty)
-            _infoItem('Dirección del Establecimiento', p.room!.address),
-        ],
-      ],
-    );
-  }
-  Widget _buildDiagnosisSection(Prescription p) {
-    return _buildSection(
-      title: 'Diagnóstico y tratamiento',
-      children: [
-        if (p.allergy != null && p.allergy!.isNotEmpty)
-          _infoItem('Alergias', p.allergy!, valueColor: AppTheme.brandError),
-        _infoItem('Diagnóstico', p.diagnostic ?? '-', valueColor: AppTheme.brandPrimaryLight),
-        if (p.diet != null && p.diet!.isNotEmpty)
-          _infoItem('Dieta', p.diet!, valueColor: AppTheme.brandPrimaryLight),
       ],
     );
   }

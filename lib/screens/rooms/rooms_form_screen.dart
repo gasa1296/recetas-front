@@ -107,6 +107,8 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
   }
 
   Widget _buildHeader(bool isEditing) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 650;
@@ -114,9 +116,9 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,14 +136,14 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.brandSecondary,
+                              color: palette.textSecondary,
                               letterSpacing: 1.5,
                             ),
                           ),
                           const SizedBox(height: 4),
                           Text(
                             isEditing ? 'Editar Consultorio' : 'Nuevo Consultorio',
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                         ],
                       ),
@@ -166,19 +168,19 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.brandSecondary,
+                              color: palette.textSecondary,
                               letterSpacing: 1.5,
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             isEditing ? 'Editar Consultorio' : 'Nuevo Consultorio',
-                            style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Define el nombre, código y dirección física para los encabezados de recetas y agenda de citas.',
-                            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                            style: TextStyle(fontSize: 13, color: palette.textSecondary),
                           ),
                         ],
                       ),
@@ -192,7 +194,7 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
                       icon: const Icon(Icons.arrow_back, size: 16),
                       label: const Text('Volver a la lista'),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.brandPrimary,
+                        foregroundColor: palette.primary,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
@@ -282,12 +284,14 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
           ),
         );
 
+        final palette = context.palette;
+
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 28),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Form(
             key: _formKey,
@@ -359,7 +363,7 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
                       : const Icon(Icons.save_outlined, size: 18),
                   label: Text(isEditing ? 'Guardar Cambios' : 'Crear Consultorio'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandAccent,
+                    backgroundColor: context.palette.accent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -382,7 +386,7 @@ class _RoomsFormScreenState extends State<RoomsFormScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: context.palette.primary),
         ),
         const SizedBox(height: 6),
         child,

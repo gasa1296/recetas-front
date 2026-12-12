@@ -144,12 +144,14 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final exam = widget.examination;
     final dateStr = exam.examinedAt != null
         ? DateFormat('dd/MM/yyyy').format(exam.examinedAt!)
         : 'Sin fecha registrada';
 
     return Dialog(
+      backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -223,24 +225,23 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                       Wrap(
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          const Icon(Icons.business, size: 18, color: AppTheme.brandPrimaryLight),
+                          Icon(Icons.business, size: 18, color: palette.accent),
                           const SizedBox(width: 8),
-                          const Text(
+                          Text(
                             'Centro Emisor / Laboratorio: ',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                           ),
-                          Text(exam.laboratoryName!, style: const TextStyle(fontSize: 14)),
+                          Text(exam.laboratoryName!, style: TextStyle(fontSize: 14, color: palette.textPrimary)),
                         ],
                       ),
                       const SizedBox(height: 16),
                     ],
-                    // Findings
-                    const Text(
+                    Text(
                       'HALLAZGOS CLÍNICOS / VALORES OBTENIDOS:',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.brandSecondary,
+                        color: palette.textSecondary,
                         letterSpacing: 1.1,
                       ),
                     ),
@@ -249,23 +250,22 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: palette.surfaceMuted,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                        border: Border.all(color: palette.border),
                       ),
                       child: Text(
                         (exam.findings != null && exam.findings!.isNotEmpty)
                             ? exam.findings!
                             : 'No se redactaron hallazgos textuales para este estudio.',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
                           height: 1.5,
-                          color: AppTheme.brandText,
+                          color: palette.textPrimary,
                         ),
                       ),
                     ),
                     const SizedBox(height: 24),
-                    // Attached Files Section
                     Wrap(
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
@@ -275,11 +275,11 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                         Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.attachment, size: 20, color: AppTheme.brandPrimary),
+                            Icon(Icons.attachment, size: 20, color: palette.primary),
                             const SizedBox(width: 8),
                             Text(
                               'Documentos y Reportes Adjuntos (${_files.length})',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: palette.textPrimary),
                             ),
                           ],
                         ),
@@ -288,8 +288,8 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                           icon: const Icon(Icons.add, size: 16),
                           label: const Text('Adjuntar Archivo'),
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: AppTheme.brandPrimary,
-                            side: const BorderSide(color: AppTheme.brandPrimary),
+                            foregroundColor: palette.primary,
+                            side: BorderSide(color: palette.border),
                           ),
                         ),
                       ],
@@ -299,14 +299,14 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                       Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          border: Border.all(color: palette.border),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
                             'No hay documentos PDF ni imágenes adjuntas a este examen.',
-                            style: TextStyle(color: AppTheme.brandTextSecondary, fontSize: 13),
+                            style: TextStyle(color: palette.textSecondary, fontSize: 13),
                           ),
                         ),
                       )
@@ -324,21 +324,21 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                           return Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: palette.surfaceMuted,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: const Color(0xFFE2E8F0)),
+                              border: Border.all(color: palette.border),
                             ),
                             child: Row(
                               children: [
                                 Container(
                                   padding: const EdgeInsets.all(8),
                                   decoration: BoxDecoration(
-                                    color: isPdf ? const Color(0xFFFEE2E2) : const Color(0xFFE0F2FE),
+                                    color: isPdf ? palette.errorBg : palette.surface,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Icon(
                                     isPdf ? Icons.picture_as_pdf : Icons.image,
-                                    color: isPdf ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
+                                    color: isPdf ? palette.error : palette.accent,
                                     size: 24,
                                   ),
                                 ),
@@ -349,11 +349,11 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                                     children: [
                                       Text(
                                         file.title ?? file.filename,
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                                       ),
                                       Text(
                                         '${file.filename} · ${file.humanSize ?? ''}',
-                                        style: const TextStyle(color: AppTheme.brandSecondary, fontSize: 12),
+                                        style: TextStyle(color: palette.textSecondary, fontSize: 12),
                                       ),
                                     ],
                                   ),
@@ -364,8 +364,8 @@ class _ExaminationViewerDialogState extends State<ExaminationViewerDialog> {
                                     icon: const Icon(Icons.zoom_in, size: 16),
                                     label: const Text('Inspeccionar'),
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFF1F5F9),
-                                      foregroundColor: AppTheme.brandPrimary,
+                                      backgroundColor: palette.surface,
+                                      foregroundColor: palette.primary,
                                       elevation: 0,
                                     ),
                                   ),

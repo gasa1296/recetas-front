@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../config/theme.dart';
 import '../../../models/clinical_record.dart';
 
 class ClinicalAlertsBanner extends StatelessWidget {
@@ -15,15 +16,14 @@ class ClinicalAlertsBanner extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
+    final palette = context.palette;
+
     return Column(
       children: alerts.map((alert) {
         final isHigh = alert.isHigh;
-        final bgColor =
-            isHigh ? const Color(0xFFFEF2F2) : const Color(0xFFFFFBEB);
-        final borderColor =
-            isHigh ? const Color(0xFFFCA5A5) : const Color(0xFFFCD34D);
-        final textColor =
-            isHigh ? const Color(0xFF991B1B) : const Color(0xFF92400E);
+        final bgColor = isHigh ? palette.errorBg : palette.warningBg;
+        final textColor = isHigh ? palette.error : palette.warning;
+        final borderColor = textColor.withValues(alpha: 0.45);
         final icon = isHigh
             ? Icons.warning_amber_rounded
             : Icons.info_outline_rounded;

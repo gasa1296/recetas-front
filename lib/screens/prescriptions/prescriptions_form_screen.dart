@@ -4,24 +4,25 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../models/clinical_record.dart';
+import '../../models/medicament.dart';
 import '../../models/patient.dart';
 import '../../models/prescription.dart';
-import '../../models/room.dart';
-import '../../models/medicament.dart';
 import '../../models/prescription_template.dart';
+import '../../models/room.dart';
+import '../../providers/prescriptions_provider.dart';
+import '../../providers/templates_provider.dart';
+import '../../services/general_service.dart';
 import '../../services/patient_service.dart';
 import '../../services/prescription_service.dart';
 import '../../services/room_service.dart';
-import '../../services/general_service.dart';
-import '../../providers/prescriptions_provider.dart';
-import '../../providers/templates_provider.dart';
-import '../../widgets/patient_selector.dart';
-import '../../widgets/medicament_selector.dart';
-import '../../widgets/phone_list_field.dart';
 import '../../widgets/api_error_banner.dart';
+import '../../widgets/patient_selector.dart';
+import '../../widgets/phone_list_field.dart';
 import '../patients/patient_examinations_screen.dart';
-import 'widgets/clinical_alerts_banner.dart';
-import 'widgets/medicament_order_row.dart';
+import 'widgets/prescription_clinical_details_section.dart';
+import 'widgets/prescription_form_section_card.dart';
+import 'widgets/prescription_medicaments_section.dart';
+import 'widgets/prescription_vitals_section.dart';
 
 class PrescriptionsFormScreen extends StatefulWidget {
   final int? id;
@@ -44,6 +45,13 @@ class PrescriptionsFormScreen extends StatefulWidget {
     this.roomService,
     this.generalService,
   });
+
+  static String formatBloodPressure(String systolic, String diastolic) {
+    final sys = systolic.trim();
+    final dia = diastolic.trim();
+    if (sys.isEmpty || dia.isEmpty) return '';
+    return '$sys/$dia';
+  }
 
   @override
   State<PrescriptionsFormScreen> createState() => _PrescriptionsFormScreenState();
@@ -76,13 +84,26 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   void initState() {
     super.initState();
     _form = Prescription(
-      temp: '', weight: '', height: '', pressure: '',
-      saturation: '', ppm: '', allergy: '', diagnostic: '',
-      diet: '', comments: '', medicaments: [],
+      temp: '',
+      weight: '',
+      height: '',
+      pressure: '',
+      saturation: '',
+      ppm: '',
+      allergy: '',
+      diagnostic: '',
+      diet: '',
+      comments: '',
+      medicaments: [],
     );
     _patientForm = Patient(
-      firstName: '', lastName: '', identification: '',
-      email: '', phone: [], gender: '', birthDate: null,
+      firstName: '',
+      lastName: '',
+      identification: '',
+      email: '',
+      phone: [],
+      gender: '',
+      birthDate: null,
     );
     _loadData();
   }
@@ -137,11 +158,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     if (pressure != null && pressure.trim().isNotEmpty) {
       final parts = pressure.split('/');
       _systolicController.text = parts[0].trim();
-      if (parts.length > 1) {
-        _diastolicController.text = parts[1].trim();
-      } else {
-        _diastolicController.text = '';
-      }
+      _diastolicController.text = parts.length > 1 ? parts[1].trim() : '';
     } else {
       _systolicController.text = '';
       _diastolicController.text = '';
@@ -149,9 +166,12 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   void _updatePressure() {
-    final sys = _systolicController.text.trim();
-    final dia = _diastolicController.text.trim();
-    _form = _form.copyWith(pressure: (sys.isEmpty && dia.isEmpty) ? '' : '$sys/$dia');
+    _form = _form.copyWith(
+      pressure: PrescriptionsFormScreen.formatBloodPressure(
+        _systolicController.text,
+        _diastolicController.text,
+      ),
+    );
   }
 
   Future<void> _pickBirthDate() async {
@@ -163,7 +183,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
     );
-    if (picked != null) {
+    if (picked != null && mounted) {
       final formatted = _formatBirthDate(picked);
       setState(() {
         _patientForm = _patientForm.copyWith(birthDate: formatted);
@@ -183,6 +203,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           'other': 'Otro',
         }),
       ]);
+      if (!mounted) return;
 
       _rooms = results[0] as List<Room>;
       _genders = results[1] as Map<String, String>;
@@ -191,30 +212,40 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         _form = _form.copyWith(roomId: _rooms.first.id);
       }
 
-      if (widget.id != null && mounted) {
+      if (widget.id != null) {
         final prescription = await context.read<PrescriptionsProvider>().loadPrescription(widget.id!);
+        if (!mounted) return;
         _form = prescription;
         _setPressure(prescription.pressure);
         if (prescription.patient != null) {
           _setPatientForm(prescription.patient!);
         }
-      } else if (widget.templateId != null && mounted) {
+      } else if (widget.templateId != null) {
         await _applyTemplateById(widget.templateId!);
-      } else if (widget.patientId != null && mounted) {
+        if (!mounted) return;
+      } else if (widget.patientId != null) {
         final p = await _patientService.get(widget.patientId!);
+        if (!mounted) return;
         _setPatientForm(p);
         _form = _form.copyWith(patientId: p.id, roomId: widget.roomId);
       } else if (widget.roomId != null) {
         _form = _form.copyWith(roomId: widget.roomId);
       }
-      setState(() => _initialized = true);
+
+      if (mounted) {
+        setState(() => _initialized = true);
+      }
     } catch (e) {
-      setState(() {
-        _error = e.toString();
-        _initialized = true;
-      });
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _initialized = true;
+        });
+      }
     } finally {
-      setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      }
     }
   }
 
@@ -251,6 +282,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
 
   Future<void> _applyTemplateById(int templateId) async {
     final template = await context.read<TemplatesProvider>().loadTemplate(templateId);
+    if (!mounted) return;
     _applyTemplate(template);
   }
 
@@ -270,6 +302,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
             ))
         .toList();
     setState(() => _form = _form.copyWith(medicaments: meds));
+    _scheduleClinicalCheck();
   }
 
   Future<void> _openTemplatePicker() async {
@@ -277,6 +310,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     await provider.fetchTemplates();
     if (!mounted) return;
 
+    final palette = context.palette;
     final template = await showModalBottomSheet<PrescriptionTemplate>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -288,11 +322,11 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
             : ListView(
                 shrinkWrap: true,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.all(16),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
                     child: Text(
                       'Seleccionar plantilla',
-                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: palette.primary),
                     ),
                   ),
                   ...provider.items.map((t) => ListTile(
@@ -305,7 +339,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
               ),
       ),
     );
-    if (template != null) _applyTemplate(template);
+    if (template != null && mounted) _applyTemplate(template);
   }
 
   Future<void> _handleSubmit() async {
@@ -343,9 +377,10 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         await _patientService.update(_patientForm.id!, _patientForm);
       }
 
-      final sys = _systolicController.text.trim();
-      final dia = _diastolicController.text.trim();
-      final pressure = (sys.isEmpty && dia.isEmpty) ? '' : '$sys/$dia';
+      final pressure = PrescriptionsFormScreen.formatBloodPressure(
+        _systolicController.text,
+        _diastolicController.text,
+      );
 
       final prescription = _form.copyWith(
         patientId: patientId,
@@ -354,7 +389,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
       if (!mounted) return;
       final result = await context.read<PrescriptionsProvider>().savePrescription(widget.id, prescription);
 
-      if (mounted && context.mounted) context.go('/prescriptions/${result.id}');
+      if (mounted) context.go('/prescriptions/${result.id}');
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -377,20 +412,51 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         children: [
           _buildHeader(),
           const SizedBox(height: 24),
-          if (_error.isNotEmpty) _buildError(),
+          if (_error.isNotEmpty)
+            ApiErrorBanner(
+              error: _error,
+              onDismiss: () => setState(() => _error = ''),
+            ),
           Form(
             key: _formKey,
             child: Column(
               children: [
                 _buildPatientSection(),
                 const SizedBox(height: 20),
-                _buildClinicalContextSection(),
+                PrescriptionClinicalDetailsSection(
+                  form: _form,
+                  rooms: _rooms,
+                  onFormChanged: (updated) => setState(() => _form = updated),
+                  onAllergyChanged: _scheduleClinicalCheck,
+                ),
                 const SizedBox(height: 20),
-                _buildVitalSignsSection(),
+                PrescriptionVitalsSection(
+                  form: _form,
+                  systolicController: _systolicController,
+                  diastolicController: _diastolicController,
+                  onFormChanged: (updated) => _form = updated,
+                  onPressureChanged: _updatePressure,
+                ),
                 const SizedBox(height: 20),
-                _buildDiagnosisSection(),
+                PrescriptionDiagnosisSection(
+                  form: _form,
+                  onFormChanged: (updated) => _form = updated,
+                  onAllergyChanged: _scheduleClinicalCheck,
+                ),
                 const SizedBox(height: 20),
-                _buildMedicamentsSection(),
+                PrescriptionMedicamentsSection(
+                  form: _form,
+                  clinicalAlerts: _clinicalAlerts,
+                  loading: _loading,
+                  onAddMedicament: _addMedicament,
+                  onUpdateMedicament: (index, updated) {
+                    final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
+                    meds[index] = updated;
+                    _form = _form.copyWith(medicaments: meds);
+                  },
+                  onRemoveMedicament: _removeMedicament,
+                  onSubmit: _handleSubmit,
+                ),
               ],
             ),
           ),
@@ -400,6 +466,8 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
   }
 
   Widget _buildHeader() {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 650;
@@ -413,18 +481,18 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                 icon: const Icon(Icons.bookmark_outline, size: 18),
                 label: const Text('Cargar plantilla'),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFF0F9FF),
-                  foregroundColor: AppTheme.brandPrimary,
-                  side: const BorderSide(color: AppTheme.brandBorder),
+                  backgroundColor: palette.surfaceMuted,
+                  foregroundColor: palette.primary,
+                  side: BorderSide(color: palette.border),
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 ),
               ),
             OutlinedButton(
               onPressed: () => context.go('/prescriptions'),
               style: OutlinedButton.styleFrom(
-                backgroundColor: const Color(0xFFF1F5F9),
-                foregroundColor: AppTheme.brandPrimary,
-                side: const BorderSide(color: AppTheme.brandBorder),
+                backgroundColor: palette.surfaceMuted,
+                foregroundColor: palette.primary,
+                side: BorderSide(color: palette.border),
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               ),
               child: const Text('Volver a la lista'),
@@ -435,19 +503,19 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         final titleColumn = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'INTERFAZ CLÍNICA',
-              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandSecondary, letterSpacing: 1.5),
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: palette.textSecondary, letterSpacing: 1.5),
             ),
             const SizedBox(height: 6),
             Text(
               widget.id != null ? 'Editar receta' : 'Crear receta',
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w600, color: palette.primary),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Secciones claras de alto contraste para personal médico y mapeo de datos interoperables.',
-              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+              style: TextStyle(fontSize: 13, color: palette.textSecondary),
             ),
           ],
         );
@@ -455,9 +523,9 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: isMobile
               ? Column(
@@ -481,16 +549,10 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     );
   }
 
-  Widget _buildError() {
-    return ApiErrorBanner(
-      error: _error,
-      onDismiss: () => setState(() => _error = ''),
-    );
-  }
-
   Future<void> _viewPatientExaminations() async {
     final patientId = _form.patientId;
     if (patientId == null) return;
+    final palette = context.palette;
 
     showModalBottomSheet(
       context: context,
@@ -501,9 +563,9 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
         maxChildSize: 0.95,
         minChildSize: 0.5,
         builder: (_, scrollController) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           ),
           child: Column(
             children: [
@@ -512,7 +574,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: palette.border,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -526,71 +588,19 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     );
   }
 
-  Widget _buildSection({required String title, Widget? action, required List<Widget> children}) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isMobile = constraints.maxWidth < 600;
-
-        return Container(
-          width: double.infinity,
-          padding: EdgeInsets.all(isMobile ? 16 : 24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (action != null && isMobile) ...[
-                Row(
-                  children: [
-                    Container(width: 4, height: 20, decoration: BoxDecoration(
-                      color: AppTheme.brandPrimary,
-                      borderRadius: BorderRadius.circular(2),
-                    )),
-                    const SizedBox(width: 10),
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                action,
-              ] else ...[
-                Row(
-                  children: [
-                    Container(width: 4, height: 20, decoration: BoxDecoration(
-                      color: AppTheme.brandPrimary,
-                      borderRadius: BorderRadius.circular(2),
-                    )),
-                    const SizedBox(width: 10),
-                    Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary)),
-                    if (action != null) ...[
-                      const Spacer(),
-                      action,
-                    ],
-                  ],
-                ),
-              ],
-              const SizedBox(height: 16),
-              ...children,
-            ],
-          ),
-        );
-      },
-    );
-  }
-
   Widget _buildLabel(String label, {bool required = false}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Text(
         required ? '$label *' : label,
-        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: context.palette.textPrimary),
       ),
     );
   }
 
   Widget _buildPatientSection() {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 550;
@@ -706,7 +716,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
           onChanged: (v) => setState(() => _patientForm = _patientForm.copyWith(phone: v)),
         );
 
-        return _buildSection(
+        return PrescriptionFormSectionCard(
           title: 'Paciente',
           action: _form.patientId != null
               ? Wrap(
@@ -717,7 +727,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                       icon: const Icon(Icons.folder_shared_outlined, size: 16),
                       label: const Text('Expediente 360°'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.brandAccent,
+                        foregroundColor: palette.accent,
                       ),
                     ),
                     TextButton.icon(
@@ -725,7 +735,7 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                       icon: const Icon(Icons.biotech, size: 16),
                       label: const Text('Consultar Exámenes Previos'),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.brandPrimary,
+                        foregroundColor: palette.primary,
                       ),
                     ),
                   ],
@@ -744,8 +754,13 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
                 if (_form.patientId != null) {
                   setState(() {
                     _setPatientForm(Patient(
-                      identification: v, firstName: '', lastName: '',
-                      email: '', phone: [], gender: '', birthDate: null,
+                      identification: v,
+                      firstName: '',
+                      lastName: '',
+                      email: '',
+                      phone: [],
+                      gender: '',
+                      birthDate: null,
                     ));
                     _form = _form.copyWith(patientId: null);
                   });
@@ -805,168 +820,5 @@ class _PrescriptionsFormScreenState extends State<PrescriptionsFormScreen> {
     final month = date.month.toString().padLeft(2, '0');
     final day = date.day.toString().padLeft(2, '0');
     return '${date.year}-$month-$day';
-  }
-
-  Widget _buildClinicalContextSection() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return _buildSection(
-          title: 'Contexto clínico',
-          children: [
-            SizedBox(
-              width: constraints.maxWidth < 320 ? double.infinity : 300,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLabel('Consultorio', required: true),
-                  DropdownButtonFormField<int>(
-                    isExpanded: true,
-                    initialValue: _form.roomId,
-                    items: _rooms.map((r) {
-                      return DropdownMenuItem(
-                        value: r.id,
-                        child: Text(r.name, overflow: TextOverflow.ellipsis),
-                      );
-                    }).toList(),
-                    onChanged: (v) => setState(() => _form = _form.copyWith(roomId: v)),
-                    validator: (v) => v == null ? 'Requerido' : null,
-                    decoration: const InputDecoration(hintText: 'Seleccionar consultorio'),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildVitalSignsSection() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final fieldWidth = constraints.maxWidth < 400
-            ? (constraints.maxWidth - 20).clamp(140.0, 180.0)
-            : 180.0;
-
-        return _buildSection(
-          title: 'Signos vitales',
-          children: [
-            Wrap(
-              spacing: 16,
-              runSpacing: 16,
-              children: [
-                _vitalField('Temperatura', _form.temp, (v) => _form = _form.copyWith(temp: v), unit: '°C', width: fieldWidth),
-                _vitalField('Peso', _form.weight, (v) => _form = _form.copyWith(weight: v), unit: 'kg', width: fieldWidth),
-                _vitalField('Altura', _form.height, (v) => _form = _form.copyWith(height: v), unit: 'cm', width: fieldWidth),
-                _vitalField('Presión sistólica', null, (_) => _updatePressure(), controller: _systolicController, unit: 'mmHg', width: fieldWidth),
-                _vitalField('Presión diastólica', null, (_) => _updatePressure(), controller: _diastolicController, unit: 'mmHg', width: fieldWidth),
-                _vitalField('Saturación', _form.saturation, (v) => _form = _form.copyWith(saturation: v), unit: '%', width: fieldWidth),
-                _vitalField('PPM', _form.ppm, (v) => _form = _form.copyWith(ppm: v), unit: 'ppm', width: fieldWidth),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _vitalField(
-    String label,
-    String? value,
-    ValueChanged<String> onChanged, {
-    String? unit,
-    TextEditingController? controller,
-    double width = 180,
-  }) {
-    final displayLabel = unit != null && unit.isNotEmpty ? '$label ($unit)' : label;
-    return SizedBox(
-      width: width,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildLabel(displayLabel),
-          TextFormField(
-            controller: controller,
-            initialValue: controller == null ? value : null,
-            onChanged: onChanged,
-            onSaved: (v) => onChanged(v ?? ''),
-            decoration: InputDecoration(
-              suffixText: unit,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDiagnosisSection() {
-    return _buildSection(
-      title: 'Diagnóstico y tratamiento',
-      children: [
-        _buildLabel('Alergia'),
-        TextFormField(
-          initialValue: _form.allergy,
-          onChanged: (v) {
-            _form = _form.copyWith(allergy: v);
-            _scheduleClinicalCheck();
-          },
-          onSaved: (v) => _form = _form.copyWith(allergy: v ?? ''),
-        ),
-        const SizedBox(height: 12),
-        _buildLabel('Diagnóstico', required: true),
-        TextFormField(
-          initialValue: _form.diagnostic,
-          maxLines: 2,
-          onChanged: (v) => _form = _form.copyWith(diagnostic: v),
-          onSaved: (v) => _form = _form.copyWith(diagnostic: v ?? ''),
-          validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-        ),
-        const SizedBox(height: 12),
-        _buildLabel('Dieta'),
-        TextFormField(
-          initialValue: _form.diet,
-          maxLines: 2,
-          onChanged: (v) => _form = _form.copyWith(diet: v),
-          onSaved: (v) => _form = _form.copyWith(diet: v ?? ''),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildMedicamentsSection() {
-    return _buildSection(
-      title: 'Órdenes de medicamentos',
-      children: [
-        if (_clinicalAlerts.isNotEmpty) ...[
-          ClinicalAlertsBanner(alerts: _clinicalAlerts),
-          const SizedBox(height: 12),
-        ],
-        MedicamentSelector(onSelected: _addMedicament),
-        const SizedBox(height: 16),
-        ...(_form.medicaments ?? []).asMap().entries.map((entry) {
-          final i = entry.key;
-          final med = entry.value;
-          return MedicamentOrderRow(
-            key: ValueKey('med_${med.id}_$i'),
-            index: i,
-            med: med,
-            onChanged: (updated) {
-              final meds = List<PrescriptionMedicament>.from(_form.medicaments ?? []);
-              meds[i] = updated;
-              _form = _form.copyWith(medicaments: meds);
-            },
-            onRemove: () => _removeMedicament(i),
-          );
-        }),
-        const SizedBox(height: 24),
-        SizedBox(
-          height: 42,
-          child: ElevatedButton(
-            onPressed: _loading ? null : _handleSubmit,
-            child: Text(_loading ? 'Guardando...' : 'Guardar receta'),
-          ),
-        ),
-      ],
-    );
   }
 }

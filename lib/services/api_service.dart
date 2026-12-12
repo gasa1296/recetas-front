@@ -7,12 +7,9 @@ import 'api_client.dart';
 import 'auth_storage.dart';
 
 class ApiService implements IApiClient {
-  static ApiService? _testInstance;
-  static set testInstance(ApiService? inst) => _testInstance = inst;
-
   static final ApiService _instance = ApiService._internal();
-  factory ApiService({http.Client? client, IAuthStorage? storage}) {
-    if (_testInstance != null) return _testInstance!;
+
+  factory ApiService({http.Client? client, ISessionStorage? storage}) {
     if (client != null || storage != null) {
       return ApiService.withDeps(client: client, storage: storage);
     }
@@ -23,12 +20,12 @@ class ApiService implements IApiClient {
       : _client = http.Client(),
         _storage = SecureAuthStorage();
 
-  ApiService.withDeps({http.Client? client, IAuthStorage? storage})
+  ApiService.withDeps({http.Client? client, ISessionStorage? storage})
       : _client = client ?? http.Client(),
         _storage = storage ?? SecureAuthStorage();
 
   final http.Client _client;
-  final IAuthStorage _storage;
+  final ISessionStorage _storage;
   static final StreamController<void> _unauthorizedController = StreamController<void>.broadcast();
   static Stream<void> get onUnauthorized => _unauthorizedController.stream;
 
@@ -70,11 +67,22 @@ class ApiService implements IApiClient {
     return sanitized;
   }
 
+  @visibleForTesting
+  String sanitizeBodyForLogs(dynamic body) => _sanitizeBody(body);
+
   String _sanitizeBody(dynamic body) {
     if (body == null) return '';
     if (body is Map<String, dynamic>) {
       final copy = Map<String, dynamic>.from(body);
-      for (final key in ['password', 'password_confirmation', 'signature', 'saved_signature']) {
+      for (final key in [
+        'password',
+        'current_password',
+        'password_confirmation',
+        'signature',
+        'saved_signature',
+        'pin',
+        'signature_pin',
+      ]) {
         if (copy.containsKey(key)) {
           copy[key] = '[REDACTED]';
         }
@@ -95,6 +103,7 @@ class ApiService implements IApiClient {
   @override
   Future<Map<String, dynamic>> get(String path, {Map<String, String>? queryParams}) async {
     try {
+      await loadToken();
       final uri = _uri(path, queryParams);
       if (kDebugMode) {
         debugPrint('ApiService GET -> $uri');
@@ -104,7 +113,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService GET <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response, path: path);
+      return await _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService GET $path error: $e');
@@ -117,6 +126,7 @@ class ApiService implements IApiClient {
   @override
   Future<Map<String, dynamic>> post(String path, {Map<String, dynamic>? body}) async {
     try {
+      await loadToken();
       final uri = _uri(path);
       final bodyJson = json.encode(body);
       if (kDebugMode) {
@@ -128,7 +138,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService POST <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response, path: path);
+      return await _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService POST $path error: $e');
@@ -141,6 +151,7 @@ class ApiService implements IApiClient {
   @override
   Future<Map<String, dynamic>> put(String path, {Map<String, dynamic>? body}) async {
     try {
+      await loadToken();
       final uri = _uri(path);
       final bodyJson = json.encode(body);
       if (kDebugMode) {
@@ -152,7 +163,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService PUT <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response, path: path);
+      return await _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService PUT $path error: $e');
@@ -165,6 +176,7 @@ class ApiService implements IApiClient {
   @override
   Future<Map<String, dynamic>> delete(String path) async {
     try {
+      await loadToken();
       final uri = _uri(path);
       if (kDebugMode) {
         debugPrint('ApiService DELETE -> $uri');
@@ -174,7 +186,7 @@ class ApiService implements IApiClient {
       if (kDebugMode) {
         debugPrint('ApiService DELETE <- ${response.statusCode} $uri');
       }
-      return _handleResponse(response, path: path);
+      return await _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService DELETE $path error: $e');
@@ -187,6 +199,7 @@ class ApiService implements IApiClient {
   @override
   Future<http.Response> getRaw(String path) async {
     try {
+      await loadToken();
       final uri = _uri(path);
       if (kDebugMode) {
         debugPrint('ApiService GET_RAW -> $uri');
@@ -195,6 +208,9 @@ class ApiService implements IApiClient {
       final response = await _client.get(uri, headers: _headers).timeout(ApiConfig.timeout);
       if (kDebugMode) {
         debugPrint('ApiService GET_RAW <- ${response.statusCode} $uri');
+      }
+      if (response.statusCode == 401) {
+        await _handleUnauthorized(response, path: path);
       }
       return response;
     } catch (e, st) {
@@ -221,7 +237,8 @@ class ApiService implements IApiClient {
   @override
   Future<Map<String, dynamic>> postMultipart(
     String path, {
-    required List<int> fileBytes,
+    List<int>? fileBytes,
+    String? filePath,
     required String filename,
     required String fileField,
     Map<String, String>? fields,
@@ -239,17 +256,29 @@ class ApiService implements IApiClient {
         request.fields.addAll(fields);
       }
 
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          fileField,
-          fileBytes,
-          filename: filename,
-        ),
-      );
+      if (!kIsWeb && filePath != null && filePath.isNotEmpty) {
+        request.files.add(
+          await http.MultipartFile.fromPath(
+            fileField,
+            filePath,
+            filename: filename,
+          ),
+        );
+      } else if (fileBytes != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            fileField,
+            fileBytes,
+            filename: filename,
+          ),
+        );
+      } else {
+        throw ArgumentError('Debe proporcionar filePath o fileBytes para subir un archivo.');
+      }
 
-      final streamed = await _client.send(request).timeout(ApiConfig.timeout);
+      final streamed = await _client.send(request).timeout(ApiConfig.uploadTimeout);
       final response = await http.Response.fromStream(streamed);
-      return _handleResponse(response, path: path);
+      return await _handleResponse(response, path: path);
     } catch (e, st) {
       if (kDebugMode) {
         debugPrint('ApiService POST_MULTIPART $path error: $e');
@@ -259,25 +288,25 @@ class ApiService implements IApiClient {
     }
   }
 
-  Map<String, dynamic> _handleResponse(http.Response response, {String? path}) {
-    if (response.statusCode == 401) {
-      _token = null;
-      _storage.clearAll();
-      final isAuthEndpoint = path == '/auth/login' || path == '/auth/register';
-      if (!isAuthEndpoint) {
-        _unauthorizedController.add(null);
-      }
+  Future<Never> _handleUnauthorized(http.Response response, {String? path}) async {
+    _token = null;
+    await _storage.clearSession();
+    final isAuthEndpoint = path == '/auth/login' || path == '/auth/register';
+    if (!isAuthEndpoint) {
+      _unauthorizedController.add(null);
+    }
 
-      String message = isAuthEndpoint
-          ? 'Credenciales inválidas'
-          : 'Sesión expirada o no autorizada';
-      Map<String, dynamic>? errors;
+    String message = isAuthEndpoint
+        ? 'Credenciales inválidas'
+        : 'Sesión expirada o no autorizada';
+    Map<String, dynamic>? errors;
 
-      if (response.body.trim().isNotEmpty) {
-        try {
-          final body = json.decode(response.body) as Map<String, dynamic>;
-          if (body['message'] != null && body['message'].toString().trim().isNotEmpty) {
-            final raw = body['message'].toString().trim();
+    if (response.body.trim().isNotEmpty) {
+      try {
+        final decoded = json.decode(response.body);
+        if (decoded is Map<String, dynamic>) {
+          if (decoded['message'] != null && decoded['message'].toString().trim().isNotEmpty) {
+            final raw = decoded['message'].toString().trim();
             final lower = raw.toLowerCase();
             if (lower == 'unauthenticated.' || lower == 'unauthenticated') {
               message = 'Sesión expirada o no autenticada';
@@ -287,19 +316,38 @@ class ApiService implements IApiClient {
               message = raw;
             }
           }
-          if (body['errors'] is Map<String, dynamic>) {
-            errors = body['errors'] as Map<String, dynamic>;
+          if (decoded['errors'] is Map<String, dynamic>) {
+            errors = decoded['errors'] as Map<String, dynamic>;
           }
-        } catch (_) {}
-      }
-      throw ApiException(message, statusCode: 401, errors: errors);
+        }
+      } catch (_) {}
+    }
+
+    throw ApiException(message, statusCode: 401, errors: errors);
+  }
+
+  Future<Map<String, dynamic>> _handleResponse(http.Response response, {String? path}) async {
+    if (response.statusCode == 401) {
+      await _handleUnauthorized(response, path: path);
     }
 
     if (response.statusCode == 204 || response.body.trim().isEmpty) {
       return {};
     }
 
-    final body = json.decode(response.body) as Map<String, dynamic>;
+    Map<String, dynamic> body;
+    try {
+      final decoded = json.decode(response.body);
+      if (decoded is! Map<String, dynamic>) {
+        throw const FormatException('La respuesta JSON no es un objeto válido.');
+      }
+      body = decoded;
+    } on FormatException {
+      throw ApiException(
+        'Respuesta inesperada del servidor (HTTP ${response.statusCode}).',
+        statusCode: response.statusCode,
+      );
+    }
 
     if (response.statusCode >= 400) {
       final errors = body['errors'] is Map<String, dynamic>
@@ -349,6 +397,7 @@ class ApiException implements Exception {
     const dict = <String, String>{
       'email': 'Correo electrónico',
       'password': 'Contraseña',
+      'current_password': 'Contraseña actual',
       'password_confirmation': 'Confirmación de contraseña',
       'first_name': 'Nombre',
       'last_name': 'Apellido',

@@ -18,21 +18,22 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<StatisticsProvider>().fetchStatistics();
+      if (mounted) {
+        context.read<StatisticsProvider>().fetchStatistics();
+      }
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final statsProvider = context.watch<StatisticsProvider>();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
         _buildHeader(statsProvider),
         const SizedBox(height: 20),
-
         if (statsProvider.isLoading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 60),
@@ -43,19 +44,19 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
             child: Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: palette.surface,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: Colors.grey.shade200),
+                border: Border.all(color: palette.border),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.error_outline, size: 48, color: AppTheme.brandError),
+                  Icon(Icons.error_outline, size: 48, color: palette.error),
                   const SizedBox(height: 12),
                   Text(
                     statsProvider.error!,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 14, color: AppTheme.brandText),
+                    style: TextStyle(fontSize: 14, color: palette.textPrimary),
                   ),
                   const SizedBox(height: 16),
                   ElevatedButton.icon(
@@ -68,15 +69,10 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
             ),
           )
         else ...[
-          // Selector de Período
           _buildPeriodSelector(statsProvider),
           const SizedBox(height: 20),
-
-          // Tarjetas KPI
           _buildKpiGrid(statsProvider.overview),
           const SizedBox(height: 24),
-
-          // Panel de Desglose Detallado
           _buildDetailPanel(statsProvider),
         ],
       ],
@@ -84,34 +80,36 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildHeader(StatisticsProvider provider) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 600;
         final titleSection = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            Text(
               'ANÁLISIS CLÍNICO',
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.brandSecondary,
+                color: palette.textSecondary,
                 letterSpacing: 1.5,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Estadísticas de Prescripción',
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
-                color: AppTheme.brandPrimary,
+                color: palette.primary,
               ),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Monitoreo del comportamiento de prescripción médica, principios activos y marcas sugeridas.',
-              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+              style: TextStyle(fontSize: 13, color: palette.textSecondary),
             ),
           ],
         );
@@ -127,7 +125,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
               : const Icon(Icons.refresh, size: 18),
           label: const Text('Actualizar'),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppTheme.brandPrimary,
+            foregroundColor: palette.primary,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
@@ -136,9 +134,9 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: isMobile
               ? Column(
@@ -163,20 +161,22 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildPeriodSelector(StatisticsProvider provider) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         children: [
-          const Icon(Icons.date_range, color: AppTheme.brandAccent, size: 20),
+          Icon(Icons.date_range, color: palette.accent, size: 20),
           const SizedBox(width: 8),
-          const Text(
+          Text(
             'Período:',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.brandText),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: palette.textPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -217,6 +217,8 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildKpiGrid(StatisticsOverview ov) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isWide = constraints.maxWidth > 750;
@@ -235,7 +237,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
               value: '${ov.totalPrescriptions}',
               subtitle: '${ov.activePrescriptions} activas · ${ov.dispensedPrescriptions} dispensadas',
               icon: Icons.receipt_long,
-              color: AppTheme.brandAccent,
+              color: palette.accent,
             ),
             _buildKpiCard(
               title: 'Pacientes Atendidos',
@@ -271,12 +273,14 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
     required IconData icon,
     required Color color,
   }) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +292,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppTheme.brandTextSecondary),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: palette.textSecondary),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -310,7 +314,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
           ),
           Text(
             subtitle,
-            style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+            style: TextStyle(fontSize: 11, color: palette.textSecondary),
             overflow: TextOverflow.ellipsis,
           ),
         ],
@@ -319,6 +323,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildDetailPanel(StatisticsProvider provider) {
+    final palette = context.palette;
     final tabs = [
       {'label': 'Principios Activos (${provider.medicaments.length})', 'icon': Icons.medication_outlined},
       {'label': 'Marcas Comerciales (${provider.brands.length})', 'icon': Icons.branding_watermark_outlined},
@@ -328,14 +333,13 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Pestañas
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -349,13 +353,13 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                     avatar: Icon(
                       tab['icon'] as IconData,
                       size: 16,
-                      color: isSelected ? Colors.white : AppTheme.brandTextSecondary,
+                      color: isSelected ? Colors.white : palette.textSecondary,
                     ),
                     label: Text(tab['label'] as String),
                     selected: isSelected,
-                    selectedColor: AppTheme.brandAccent,
+                    selectedColor: palette.accent,
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : AppTheme.brandText,
+                      color: isSelected ? Colors.white : palette.textPrimary,
                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                       fontSize: 12,
                     ),
@@ -366,8 +370,6 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
             ),
           ),
           const Divider(height: 1),
-
-          // Contenido de la pestaña activa
           Padding(
             padding: const EdgeInsets.all(20),
             child: _buildActiveTabContent(provider),
@@ -393,6 +395,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildMedicamentsList(List<MedicamentStat> list) {
+    final palette = context.palette;
     if (list.isEmpty) {
       return _buildEmptyTab('No hay registros de principios activos en el período seleccionado.');
     }
@@ -409,22 +412,22 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+                    backgroundColor: palette.accent.withValues(alpha: 0.12),
                     child: Text(
                       '${index + 1}',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       item.activeIngredient,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                     ),
                   ),
                   Text(
                     '${item.prescriptionCount} recetas (${item.percentage}%)',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12, color: palette.textSecondary, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -434,8 +437,8 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 child: LinearProgressIndicator(
                   value: item.percentage / 100,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  color: AppTheme.brandAccent,
+                  backgroundColor: palette.surfaceMuted,
+                  color: palette.accent,
                 ),
               ),
               const SizedBox(height: 4),
@@ -444,11 +447,11 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 children: [
                   Text(
                     '${item.type ?? 'Medicamento'} · ${item.group ?? 'Clínico'}',
-                    style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                    style: TextStyle(fontSize: 11, color: palette.textSecondary),
                   ),
                   Text(
                     '${item.totalQuantity} unidades prescritas',
-                    style: const TextStyle(fontSize: 11, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 11, color: palette.textSecondary, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -460,6 +463,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildBrandsList(List<BrandStat> list) {
+    final palette = context.palette;
     if (list.isEmpty) {
       return _buildEmptyTab('No hay sugerencias comerciales registradas en este período.');
     }
@@ -476,22 +480,22 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: Colors.amber.shade100,
+                    backgroundColor: palette.warningBg,
                     child: Text(
                       '${index + 1}',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.amber.shade900),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.warning),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       item.brandName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                     ),
                   ),
                   Text(
                     '${item.prescriptionCount} sugerencias (${item.percentage}%)',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12, color: palette.textSecondary, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -501,14 +505,14 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 child: LinearProgressIndicator(
                   value: item.percentage / 100,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  color: Colors.amber.shade700,
+                  backgroundColor: palette.surfaceMuted,
+                  color: palette.warning,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 item.laboratoryName != null ? 'Laboratorio: ${item.laboratoryName}' : 'Sin laboratorio asociado',
-                style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                style: TextStyle(fontSize: 11, color: palette.textSecondary),
               ),
             ],
           ),
@@ -518,6 +522,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildLaboratoriesList(List<LaboratoryStat> list) {
+    final palette = context.palette;
     if (list.isEmpty) {
       return _buildEmptyTab('No hay datos de laboratorios farmacéuticos en este período.');
     }
@@ -534,22 +539,22 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 children: [
                   CircleAvatar(
                     radius: 12,
-                    backgroundColor: Colors.indigo.shade100,
+                    backgroundColor: palette.accent.withValues(alpha: 0.14),
                     child: Text(
                       '${index + 1}',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.indigo.shade900),
+                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       item.laboratoryName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: AppTheme.brandText),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                     ),
                   ),
                   Text(
                     '${item.prescriptionCount} prescripciones (${item.percentage}%)',
-                    style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontWeight: FontWeight.w600),
+                    style: TextStyle(fontSize: 12, color: palette.textSecondary, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
@@ -559,14 +564,14 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                 child: LinearProgressIndicator(
                   value: item.percentage / 100,
                   minHeight: 8,
-                  backgroundColor: const Color(0xFFF1F5F9),
-                  color: Colors.indigo.shade600,
+                  backgroundColor: palette.surfaceMuted,
+                  color: palette.accent,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 item.country != null ? 'Origen: ${item.country}' : 'Fabricante',
-                style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                style: TextStyle(fontSize: 11, color: palette.textSecondary),
               ),
             ],
           ),
@@ -576,6 +581,7 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildPatientsList(List<PatientStat> list) {
+    final palette = context.palette;
     if (list.isEmpty) {
       return _buildEmptyTab('No hay recetas asociadas a pacientes en este período.');
     }
@@ -587,17 +593,17 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
           margin: const EdgeInsets.only(bottom: 10),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
+            color: palette.surfaceMuted,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(color: palette.border),
           ),
           child: Row(
             children: [
               CircleAvatar(
-                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
+                backgroundColor: palette.accent.withValues(alpha: 0.12),
                 child: Text(
                   item.patientName.isNotEmpty ? item.patientName[0].toUpperCase() : 'P',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: palette.accent),
                 ),
               ),
               const SizedBox(width: 12),
@@ -607,12 +613,12 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
                   children: [
                     Text(
                       item.patientName,
-                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.brandText),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: palette.textPrimary),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Cédula: ${item.identification ?? 'S/I'} · ${item.distinctMedicaments} fármaco(s) distinto(s)',
-                      style: const TextStyle(fontSize: 11, color: AppTheme.brandTextSecondary),
+                      style: TextStyle(fontSize: 11, color: palette.textSecondary),
                     ),
                   ],
                 ),
@@ -620,12 +626,12 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppTheme.brandAccent.withValues(alpha: 0.1),
+                  color: palette.accent.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   '${item.prescriptionsCount} recetas',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                 ),
               ),
             ],
@@ -636,16 +642,17 @@ class _PrescriptionStatisticsScreenState extends State<PrescriptionStatisticsScr
   }
 
   Widget _buildEmptyTab(String message) {
+    final palette = context.palette;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
         child: Column(
           children: [
-            const Icon(Icons.insert_chart_outlined, size: 36, color: AppTheme.brandSecondary),
+            Icon(Icons.insert_chart_outlined, size: 36, color: palette.textSecondary),
             const SizedBox(height: 8),
             Text(
               message,
-              style: const TextStyle(color: AppTheme.brandTextSecondary, fontSize: 13),
+              style: TextStyle(color: palette.textSecondary, fontSize: 13),
               textAlign: TextAlign.center,
             ),
           ],

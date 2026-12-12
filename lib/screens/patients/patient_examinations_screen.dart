@@ -151,6 +151,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Future<void> _deleteExamination(Examination exam) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -159,7 +160,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.brandError, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: palette.error, foregroundColor: Colors.white),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -242,15 +243,17 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Widget _buildHeader(ExaminationsProvider provider) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 650;
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,19 +262,19 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'HISTORIAL CLÍNICO DIAGNÓSTICO',
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandSecondary,
+                        color: palette.textSecondary,
                         letterSpacing: 1.5,
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Exámenes y Laboratorios en PDF / Imagen',
-                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                     ),
                   ],
                 ),
@@ -283,7 +286,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                     icon: const Icon(Icons.add, size: 18),
                     label: const Text('Registrar Examen'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.brandPrimary,
+                      backgroundColor: palette.accent,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     ),
@@ -296,19 +299,19 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'HISTORIAL CLÍNICO DIAGNÓSTICO',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandSecondary,
+                            color: palette.textSecondary,
                             letterSpacing: 1.5,
                           ),
                         ),
                         const SizedBox(height: 6),
-                        const Text(
+                        Text(
                           'Exámenes y Laboratorios en PDF / Imagen',
-                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                          style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
                         ),
                       ],
                     ),
@@ -317,7 +320,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Registrar Examen'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandPrimary,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       ),
@@ -328,7 +331,6 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
               const SizedBox(height: 16),
               const Divider(),
               const SizedBox(height: 12),
-              // Patient selector and quick stats
               Wrap(
                 spacing: 12,
                 runSpacing: 10,
@@ -338,9 +340,9 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(Icons.person_pin, color: AppTheme.brandPrimaryLight, size: 22),
+                      Icon(Icons.person_pin, color: palette.accent, size: 22),
                       const SizedBox(width: 8),
-                      const Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                      Text('Paciente:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary)),
                       const SizedBox(width: 8),
                       if (_loadingPatients)
                         const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
@@ -404,6 +406,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Widget _buildFilterChips(ExaminationsProvider provider) {
+    final palette = context.palette;
     final types = [
       {'label': 'Todos los tipos', 'value': null},
       {'label': 'Laboratorio Clínico', 'value': 'laboratory'},
@@ -424,10 +427,10 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
               label: Text(t['label'] as String),
               selected: isSelected,
               onSelected: (_) => provider.setTypeFilter(t['value']),
-              selectedColor: AppTheme.brandAccent.withValues(alpha: 0.15),
-              checkmarkColor: AppTheme.brandAccent,
+              selectedColor: palette.accent.withValues(alpha: 0.15),
+              checkmarkColor: palette.accent,
               labelStyle: TextStyle(
-                color: isSelected ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                color: isSelected ? palette.accent : palette.textSecondary,
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               ),
             ),
@@ -451,6 +454,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Widget _buildExaminationCard(Examination exam) {
+    final palette = context.palette;
     final dateStr = exam.examinedAt != null
         ? DateFormat('dd/MM/yyyy').format(exam.examinedAt!)
         : 'Fecha no registrada';
@@ -460,16 +464,9 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -502,7 +499,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                       children: [
                         Text(
                           exam.name,
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.brandText),
+                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: palette.textPrimary),
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -517,19 +514,19 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                         ),
                       ],
                     ),
-                    Text(dateStr, style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary)),
+                    Text(dateStr, style: TextStyle(fontSize: 12, color: palette.textSecondary)),
                   ],
                 ),
                 if (exam.laboratoryName != null && exam.laboratoryName!.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.business_outlined, size: 14, color: AppTheme.brandSecondary),
+                      Icon(Icons.business_outlined, size: 14, color: palette.textSecondary),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
                           exam.laboratoryName!,
-                          style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                          style: TextStyle(fontSize: 12, color: palette.textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -543,7 +540,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                     exam.findings!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary, height: 1.3),
+                    style: TextStyle(fontSize: 13, color: palette.textSecondary, height: 1.3),
                   ),
                 ],
                 const SizedBox(height: 12),
@@ -557,17 +554,17 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF1F5F9),
+                          color: palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.attach_file, size: 14, color: AppTheme.brandPrimary),
+                            Icon(Icons.attach_file, size: 14, color: palette.primary),
                             const SizedBox(width: 4),
                             Text(
                               '${exam.filesCount} ${exam.filesCount == 1 ? 'adjunto' : 'adjuntos'}',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.primary),
                             ),
                           ],
                         ),
@@ -586,7 +583,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
                           onPressed: () => _openEditModal(exam),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                          icon: Icon(Icons.delete_outline, size: 18, color: palette.error),
                           tooltip: 'Eliminar',
                           onPressed: () => _deleteExamination(exam),
                         ),
@@ -603,26 +600,28 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
   }
 
   Widget _buildEmptyState() {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
-          const Icon(Icons.assignment_late_outlined, size: 54, color: AppTheme.brandSecondary),
+          Icon(Icons.assignment_late_outlined, size: 54, color: palette.textSecondary),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'Sin exámenes registrados',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.brandText),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: palette.textPrimary),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'No se encontraron estudios de laboratorio, imagenología o cardiología registrados para este paciente.',
-            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -631,7 +630,7 @@ class _PatientExaminationsScreenState extends State<PatientExaminationsScreen> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Registrar Primer Examen'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandPrimary,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
             ),
           ),

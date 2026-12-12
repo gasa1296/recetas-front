@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/patient_media.dart';
 import '../services/patient_media_service.dart';
@@ -7,6 +8,8 @@ class PatientMediaProvider extends ChangeNotifier {
 
   PatientMediaProvider({PatientMediaService? patientMediaService})
       : _service = patientMediaService ?? PatientMediaService();
+
+  Timer? _searchDebounce;
 
   int? _selectedPatientId;
   List<PatientMedia> _items = [];
@@ -58,7 +61,16 @@ class PatientMediaProvider extends ChangeNotifier {
 
   void setSearch(String query) {
     _search = query;
-    fetchMedia();
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      fetchMedia();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
   }
 
   Future<void> fetchMedia({int page = 1}) async {
@@ -86,7 +98,8 @@ class PatientMediaProvider extends ChangeNotifier {
   }
 
   Future<PatientMedia> uploadMedia({
-    required List<int> bytes,
+    List<int>? bytes,
+    String? filePath,
     required String filename,
     required String category,
     String? title,
@@ -104,6 +117,7 @@ class PatientMediaProvider extends ChangeNotifier {
       final uploaded = await _service.upload(
         _selectedPatientId!,
         bytes: bytes,
+        filePath: filePath,
         filename: filename,
         category: category,
         title: title,

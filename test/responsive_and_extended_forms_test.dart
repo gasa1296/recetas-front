@@ -17,27 +17,33 @@ import 'package:front/providers/templates_provider.dart';
 import 'package:front/providers/appointments_provider.dart';
 import 'package:front/providers/patient_media_provider.dart';
 import 'package:front/providers/examinations_provider.dart';
-import 'package:front/services/api_service.dart';
+import 'package:front/services/appointment_service.dart';
+import 'package:front/services/auth_storage.dart';
+import 'package:front/services/examination_service.dart';
+import 'package:front/services/patient_media_service.dart';
+import 'package:front/services/prescription_service.dart';
+import 'package:front/services/prescription_template_service.dart';
+import 'package:front/services/room_service.dart';
 import 'helpers/fake_api_service.dart';
 
 void main() {
+  late FakeApiService fakeApi;
+
   setUp(() {
-    ApiService.testInstance = FakeApiService();
+    fakeApi = FakeApiService();
   });
 
-  tearDown(() {
-    ApiService.testInstance = null;
-  });
   Widget wrapWidget(Widget child, {Size size = const Size(800, 600)}) {
+    final storage = InMemoryAuthStorage();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => RoomsProvider()),
-        ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
-        ChangeNotifierProvider(create: (_) => TemplatesProvider()),
-        ChangeNotifierProvider(create: (_) => AppointmentsProvider()),
-        ChangeNotifierProvider(create: (_) => PatientMediaProvider()),
-        ChangeNotifierProvider(create: (_) => ExaminationsProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider(api: fakeApi, storage: storage)),
+        ChangeNotifierProvider(create: (_) => RoomsProvider(roomService: RoomService(api: fakeApi))),
+        ChangeNotifierProvider(create: (_) => PrescriptionsProvider(prescriptionService: PrescriptionService(api: fakeApi))),
+        ChangeNotifierProvider(create: (_) => TemplatesProvider(templateService: PrescriptionTemplateService(api: fakeApi))),
+        ChangeNotifierProvider(create: (_) => AppointmentsProvider(appointmentService: AppointmentService(api: fakeApi))),
+        ChangeNotifierProvider(create: (_) => PatientMediaProvider(patientMediaService: PatientMediaService(api: fakeApi))),
+        ChangeNotifierProvider(create: (_) => ExaminationsProvider(examinationService: ExaminationService(api: fakeApi))),
       ],
       child: MaterialApp(
         home: MediaQuery(

@@ -17,20 +17,23 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<RoomsProvider>().fetchRooms();
+      if (mounted) {
+        context.read<RoomsProvider>().fetchRooms();
+      }
     });
   }
 
   Future<void> _deleteRoom(Room room) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.brandError, size: 24),
-            SizedBox(width: 8),
-            Text('Eliminar Consultorio'),
+            Icon(Icons.warning_amber_rounded, color: palette.error, size: 24),
+            const SizedBox(width: 8),
+            const Text('Eliminar Consultorio'),
           ],
         ),
         content: Text('¿Estás seguro de que deseas eliminar permanentemente el consultorio "${room.name}"?'),
@@ -41,7 +44,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -68,10 +71,8 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Header
         _buildHeader(items.length),
         const SizedBox(height: 24),
-
         if (roomsProvider.loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 60),
@@ -107,6 +108,8 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
   }
 
   Widget _buildHeader(int count) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 650;
@@ -114,9 +117,9 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +139,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandSecondary,
+                                  color: palette.textSecondary,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -144,35 +147,35 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  color: palette.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
                                   '$count',
-                                  style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: palette.accent),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Consultorios Médicos',
-                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                         ],
                       ),
                     ),
                     IconButton(
                       onPressed: () => context.go('/rooms/create'),
-                      icon: const Icon(Icons.add_circle, color: AppTheme.brandAccent, size: 32),
+                      icon: Icon(Icons.add_circle, color: palette.accent, size: 32),
                       tooltip: 'Nuevo Consultorio',
                     ),
                   ],
                 ),
                 const SizedBox(height: 4),
-                const Text(
+                Text(
                   'Espacios de atención clínica y consulta presencial.',
-                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                  style: TextStyle(fontSize: 12, color: palette.textSecondary),
                 ),
               ] else ...[
                 Row(
@@ -189,7 +192,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.brandSecondary,
+                                  color: palette.textSecondary,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -197,25 +200,25 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                                  color: palette.accent.withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Text(
                                   '$count registrado(s)',
-                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          const Text(
+                          Text(
                             'Consultorios Médicos',
-                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
+                          Text(
                             'Espacios de atención clínica y consulta presencial para emisión de recetas y agenda.',
-                            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                            style: TextStyle(fontSize: 13, color: palette.textSecondary),
                           ),
                         ],
                       ),
@@ -226,7 +229,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                       icon: const Icon(Icons.add, size: 18),
                       label: const Text('Nuevo Consultorio'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.brandAccent,
+                        backgroundColor: palette.accent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -244,12 +247,14 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
   }
 
   Widget _buildRoomCard(Room room) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -258,8 +263,8 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-                child: const Icon(Icons.meeting_room_outlined, color: AppTheme.brandAccent, size: 20),
+                backgroundColor: palette.accent.withValues(alpha: 0.12),
+                child: Icon(Icons.meeting_room_outlined, color: palette.accent, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -268,14 +273,14 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                   children: [
                     Text(
                       room.name,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.primary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Código: ${room.identification}',
-                      style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary),
+                      style: TextStyle(fontSize: 11, color: palette.textSecondary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -287,8 +292,6 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
           const SizedBox(height: 14),
           const Divider(height: 1),
           const SizedBox(height: 12),
-
-          // Dirección
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -296,12 +299,12 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.location_on_outlined, size: 16, color: AppTheme.brandSecondary),
+                    Icon(Icons.location_on_outlined, size: 16, color: palette.textSecondary),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         room.address.isNotEmpty ? room.address : 'Sin dirección especificada',
-                        style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                        style: TextStyle(fontSize: 12, color: palette.textSecondary),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -312,11 +315,11 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.markunread_mailbox_outlined, size: 16, color: AppTheme.brandSecondary),
+                      Icon(Icons.markunread_mailbox_outlined, size: 16, color: palette.textSecondary),
                       const SizedBox(width: 6),
                       Text(
                         'C.P.: ${room.zip}',
-                        style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                        style: TextStyle(fontSize: 12, color: palette.textSecondary),
                       ),
                     ],
                   ),
@@ -325,12 +328,12 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      const Icon(Icons.phone_outlined, size: 16, color: AppTheme.brandSecondary),
+                      Icon(Icons.phone_outlined, size: 16, color: palette.textSecondary),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           room.phone.join(' · '),
-                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                          style: TextStyle(fontSize: 12, color: palette.textSecondary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -341,7 +344,6 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
               ],
             ),
           ),
-
           const SizedBox(height: 8),
           Row(
             mainAxisAlignment: MainAxisAlignment.end,
@@ -351,7 +353,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
                 icon: const Icon(Icons.edit_outlined, size: 15),
                 label: const Text('Editar'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
+                  foregroundColor: palette.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   textStyle: const TextStyle(fontSize: 12),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -359,7 +361,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
               ),
               const SizedBox(width: 8),
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                icon: Icon(Icons.delete_outline, size: 18, color: palette.error),
                 tooltip: 'Eliminar consultorio',
                 onPressed: () => _deleteRoom(room),
               ),
@@ -371,30 +373,32 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
   }
 
   Widget _buildEmptyState() {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 36,
-            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-            child: const Icon(Icons.meeting_room_outlined, size: 36, color: AppTheme.brandAccent),
+            backgroundColor: palette.accent.withValues(alpha: 0.12),
+            child: Icon(Icons.meeting_room_outlined, size: 36, color: palette.accent),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No hay consultorios registrados',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: palette.primary),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Agrega las salas o sedes médicas donde realizas consultas y emites récipes.',
-            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
           ),
           const SizedBox(height: 20),
           ElevatedButton.icon(
@@ -402,7 +406,7 @@ class _RoomsIndexScreenState extends State<RoomsIndexScreen> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Crear Primer Consultorio'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

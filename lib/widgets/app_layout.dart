@@ -44,13 +44,14 @@ class _AppLayoutState extends State<AppLayout> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final themeProvider = context.watch<ThemeProvider>();
+    final palette = context.palette;
     final width = MediaQuery.sizeOf(context).width;
     final isDesktop = width >= 1180;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      backgroundColor: palette.background,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).appBarTheme.backgroundColor,
+        backgroundColor: palette.surface,
         elevation: 0,
         shadowColor: const Color(0x0A000000),
         surfaceTintColor: Colors.transparent,
@@ -62,13 +63,13 @@ class _AppLayoutState extends State<AppLayout> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.medical_services_outlined, color: AppTheme.brandAccent, size: 22),
+                Icon(Icons.medical_services_outlined, color: palette.accent, size: 22),
                 const SizedBox(width: 8),
                 Text(
                   'CreaMed',
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
+                    color: palette.textPrimary,
                     fontSize: 20,
                   ),
                 ),
@@ -78,7 +79,6 @@ class _AppLayoutState extends State<AppLayout> {
         ),
         titleSpacing: 16,
         actions: [
-          // Navegación horizontal en pantallas amplias
           if (isDesktop)
             Flexible(
               child: SingleChildScrollView(
@@ -95,19 +95,19 @@ class _AppLayoutState extends State<AppLayout> {
                         icon: Icon(
                           item['icon'] as IconData,
                           size: 17,
-                          color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                          color: active ? palette.accent : palette.textSecondary,
                         ),
                         label: Text(
                           item['name'] as String,
                           style: TextStyle(
-                            color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                            color: active ? palette.accent : palette.textSecondary,
                             fontWeight: active ? FontWeight.w600 : FontWeight.w500,
                             fontSize: 13,
                           ),
                         ),
                         style: TextButton.styleFrom(
                           backgroundColor: active
-                              ? AppTheme.brandAccent.withValues(alpha: 0.08)
+                              ? palette.accent.withValues(alpha: 0.12)
                               : Colors.transparent,
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           shape: RoundedRectangleBorder(
@@ -136,27 +136,27 @@ class _AppLayoutState extends State<AppLayout> {
 
           const SizedBox(width: 4),
 
-          // Menú desplegable del Perfil del Médico (sin overflow)
           if (auth.user != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: PopupMenuButton<String>(
                 offset: const Offset(0, 48),
                 tooltip: 'Cuenta del usuario',
+                color: palette.surface,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandAccent.withValues(alpha: 0.08),
+                    color: palette.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.brandAccent.withValues(alpha: 0.2)),
+                    border: Border.all(color: palette.accent.withValues(alpha: 0.25)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       CircleAvatar(
                         radius: 14,
-                        backgroundColor: AppTheme.brandAccent,
+                        backgroundColor: palette.accent,
                         child: Text(
                           _getInitials(auth.user?.firstName, auth.user?.lastName),
                           style: const TextStyle(
@@ -172,8 +172,8 @@ class _AppLayoutState extends State<AppLayout> {
                           constraints: const BoxConstraints(maxWidth: 130),
                           child: Text(
                             '${auth.user!.firstName} ${auth.user!.lastName}',
-                            style: const TextStyle(
-                              color: AppTheme.brandText,
+                            style: TextStyle(
+                              color: palette.textPrimary,
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                             ),
@@ -182,7 +182,7 @@ class _AppLayoutState extends State<AppLayout> {
                         ),
                       ],
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_drop_down, size: 18, color: AppTheme.brandTextSecondary),
+                      Icon(Icons.arrow_drop_down, size: 18, color: palette.textSecondary),
                     ],
                   ),
                 ),
@@ -202,33 +202,33 @@ class _AppLayoutState extends State<AppLayout> {
                       children: [
                         Text(
                           '${auth.user!.firstName} ${auth.user!.lastName}',
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.brandText),
+                          style: TextStyle(fontWeight: FontWeight.bold, color: palette.textPrimary),
                         ),
                         Text(
                           auth.user!.email,
-                          style: const TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                          style: TextStyle(fontSize: 12, color: palette.textSecondary),
                         ),
                       ],
                     ),
                   ),
                   const PopupMenuDivider(),
-                  const PopupMenuItem<String>(
+                  PopupMenuItem<String>(
                     value: 'profile',
                     child: Row(
                       children: [
-                        Icon(Icons.person_outline, size: 18, color: AppTheme.brandText),
-                        SizedBox(width: 8),
-                        Text('Mi Perfil'),
+                        Icon(Icons.person_outline, size: 18, color: palette.textPrimary),
+                        const SizedBox(width: 8),
+                        Text('Mi Perfil', style: TextStyle(color: palette.textPrimary)),
                       ],
                     ),
                   ),
-                  const PopupMenuItem<String>(
+                  PopupMenuItem<String>(
                     value: 'logout',
                     child: Row(
                       children: [
-                        Icon(Icons.logout, size: 18, color: AppTheme.brandError),
-                        SizedBox(width: 8),
-                        Text('Cerrar sesión', style: TextStyle(color: AppTheme.brandError)),
+                        Icon(Icons.logout, size: 18, color: palette.error),
+                        const SizedBox(width: 8),
+                        Text('Cerrar sesión', style: TextStyle(color: palette.error)),
                       ],
                     ),
                   ),
@@ -236,7 +236,6 @@ class _AppLayoutState extends State<AppLayout> {
               ),
             ),
 
-          // Botón de menú hamburguesa para pantallas medianas y móviles
           if (!isDesktop)
             IconButton(
               icon: Icon(_mobileMenuOpen ? Icons.close : Icons.menu),
@@ -247,10 +246,9 @@ class _AppLayoutState extends State<AppLayout> {
       ),
       body: Column(
         children: [
-          // Menú colapsable cuando la pantalla no es desktop amplio
           if (!isDesktop && _mobileMenuOpen)
             Container(
-              color: AppTheme.brandSurface,
+              color: palette.surface,
               constraints: const BoxConstraints(maxHeight: 420),
               child: ListView(
                 shrinkWrap: true,
@@ -261,28 +259,28 @@ class _AppLayoutState extends State<AppLayout> {
                       dense: true,
                       leading: Icon(
                         item['icon'] as IconData,
-                        color: active ? AppTheme.brandAccent : AppTheme.brandTextSecondary,
+                        color: active ? palette.accent : palette.textSecondary,
                         size: 20,
                       ),
                       title: Text(
                         item['name'] as String,
                         style: TextStyle(
-                          color: active ? AppTheme.brandAccent : AppTheme.brandText,
+                          color: active ? palette.accent : palette.textPrimary,
                           fontWeight: active ? FontWeight.bold : FontWeight.w500,
                         ),
                       ),
-                      tileColor: active ? AppTheme.brandAccent.withValues(alpha: 0.08) : null,
+                      tileColor: active ? palette.accent.withValues(alpha: 0.1) : null,
                       onTap: () {
                         context.go(item['path'] as String);
                         setState(() => _mobileMenuOpen = false);
                       },
                     );
                   }),
-                  const Divider(height: 1),
+                  Divider(height: 1, color: palette.border),
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.person_outline, color: AppTheme.brandTextSecondary, size: 20),
-                    title: const Text('Mi Perfil'),
+                    leading: Icon(Icons.person_outline, color: palette.textSecondary, size: 20),
+                    title: Text('Mi Perfil', style: TextStyle(color: palette.textPrimary)),
                     onTap: () {
                       context.go('/profile');
                       setState(() => _mobileMenuOpen = false);
@@ -290,8 +288,8 @@ class _AppLayoutState extends State<AppLayout> {
                   ),
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.logout, color: AppTheme.brandError, size: 20),
-                    title: const Text('Cerrar sesión', style: TextStyle(color: AppTheme.brandError)),
+                    leading: Icon(Icons.logout, color: palette.error, size: 20),
+                    title: Text('Cerrar sesión', style: TextStyle(color: palette.error)),
                     onTap: () async {
                       setState(() => _mobileMenuOpen = false);
                       await auth.logout();

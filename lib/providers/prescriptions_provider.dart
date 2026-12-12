@@ -79,15 +79,22 @@ class PrescriptionsProvider extends ChangeNotifier {
     await fetchPrescriptions(page: _currentPage - 1);
   }
 
-  Future<Prescription> loadPrescription(int id) async {
-    final existing = _items.where((p) => p.id == id).toList();
-    if (existing.isNotEmpty) return existing.first;
+  Future<Prescription> loadPrescription(int id, {bool forceRefresh = true}) async {
+    if (!forceRefresh) {
+      final existing = _items.where((p) => p.id == id).toList();
+      if (existing.isNotEmpty) return existing.first;
+    }
 
     _loading = true;
     notifyListeners();
 
     try {
-      return await _prescriptionService.get(id);
+      final detailed = await _prescriptionService.get(id);
+      final idx = _items.indexWhere((p) => p.id == id);
+      if (idx != -1) {
+        _items[idx] = detailed;
+      }
+      return detailed;
     } finally {
       _loading = false;
       notifyListeners();

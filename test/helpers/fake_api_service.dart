@@ -52,7 +52,8 @@ class FakeApiService extends ApiService {
   @override
   Future<Map<String, dynamic>> postMultipart(
     String path, {
-    required List<int> fileBytes,
+    List<int>? fileBytes,
+    String? filePath,
     required String filename,
     required String fileField,
     Map<String, String>? fields,

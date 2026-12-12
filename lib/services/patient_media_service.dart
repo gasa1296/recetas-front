@@ -44,7 +44,8 @@ class PatientMediaService {
 
   Future<PatientMedia> upload(
     int patientId, {
-    required List<int> bytes,
+    List<int>? bytes,
+    String? filePath,
     required String filename,
     required String category,
     String? title,
@@ -62,6 +63,7 @@ class PatientMediaService {
       '/patients/$patientId/media',
       fileField: 'file',
       fileBytes: bytes,
+      filePath: filePath,
       filename: filename,
       fields: fields,
     );

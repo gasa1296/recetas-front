@@ -12,6 +12,7 @@ class PrescriptionVitalsSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final signs = [
       ('Temp', prescription.temp, ' °C', Icons.thermostat_outlined),
       ('Peso', prescription.weight, ' kg', Icons.monitor_weight_outlined),
@@ -25,19 +26,19 @@ class PrescriptionVitalsSummary extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Signos vitales',
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.bold,
-              color: AppTheme.brandPrimary,
+              color: palette.textPrimary,
             ),
           ),
           const SizedBox(height: 14),
@@ -50,24 +51,24 @@ class PrescriptionVitalsSummary extends StatelessWidget {
                 width: 140,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.brandBackground,
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFF1F5F9)),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        Icon(s.$4, size: 14, color: AppTheme.brandSecondary),
+                        Icon(s.$4, size: 14, color: palette.textSecondary),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
                             s.$1,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: AppTheme.brandPrimary,
+                              color: palette.textPrimary,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -78,10 +79,10 @@ class PrescriptionVitalsSummary extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       hasValue ? '${s.$2}${s.$3}' : '-',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.brandPrimaryLight,
+                        color: palette.textPrimary,
                       ),
                     ),
                   ],

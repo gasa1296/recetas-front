@@ -10,25 +10,25 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
     required this.medicaments,
   });
 
-  Widget _miniInfo(String label, String value) {
+  Widget _miniInfo(CreaMedPalette palette, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 10,
-            color: AppTheme.brandSecondary,
+            color: palette.textSecondary,
             fontWeight: FontWeight.w600,
           ),
         ),
         const SizedBox(height: 1),
         Text(
           value.isNotEmpty ? value : '-',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
-            color: AppTheme.brandPrimary,
+            color: palette.textPrimary,
           ),
         ),
       ],
@@ -37,15 +37,16 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final list = medicaments ?? [];
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -55,33 +56,34 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: palette.successBg,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(Icons.medication_outlined, color: Color(0xFF16A34A), size: 20),
+                child: Icon(Icons.medication_outlined, color: palette.success, size: 20),
               ),
               const SizedBox(width: 10),
-              const Text(
-                'Órdenes de medicamentos',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.brandPrimary,
+              Expanded(
+                child: Text(
+                  'Órdenes de medicamentos',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: palette.textPrimary,
+                  ),
                 ),
               ),
-              const Spacer(),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.brandBackground,
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '${list.length} ${list.length == 1 ? 'fármaco' : 'fármacos'}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSecondary,
+                    color: palette.textSecondary,
                   ),
                 ),
               ),
@@ -89,16 +91,16 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (list.isEmpty)
-            const Text(
+            Text(
               'No hay medicamentos prescritos.',
-              style: TextStyle(color: AppTheme.brandSecondary),
+              style: TextStyle(color: palette.textSecondary),
             )
           else
             ListView.separated(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: list.length,
-              separatorBuilder: (_, _) => const Divider(height: 24, color: Color(0xFFF1F5F9)),
+              separatorBuilder: (_, _) => Divider(height: 24, color: palette.border),
               itemBuilder: (context, index) {
                 final med = list[index];
                 return Column(
@@ -113,16 +115,16 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
                             children: [
                               Text(
                                 med.activeIngredient,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandPrimary,
+                                  color: palette.textPrimary,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${med.type} · ${med.group}',
-                                style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                                style: TextStyle(fontSize: 12, color: palette.textSecondary),
                               ),
                             ],
                           ),
@@ -131,21 +133,21 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF5F3FF),
+                              color: palette.accent.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(6),
-                              border: Border.all(color: const Color(0xFFDDD6FE)),
+                              border: Border.all(color: palette.accent.withValues(alpha: 0.35)),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.star_rounded, size: 12, color: Color(0xFF7C3AED)),
+                                Icon(Icons.star_rounded, size: 12, color: palette.accent),
                                 const SizedBox(width: 3),
                                 Text(
                                   med.recommendedBrand!,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF6D28D9),
+                                    color: palette.accent,
                                   ),
                                 ),
                               ],
@@ -159,12 +161,12 @@ class PrescriptionMedicamentsCard extends StatelessWidget {
                       runSpacing: 8,
                       children: [
                         if (med.concentration.isNotEmpty)
-                          _miniInfo('Concentración', med.concentration),
-                        _miniInfo('Dosificación', med.dosage),
-                        _miniInfo('Frecuencia', med.frequency),
-                        _miniInfo('Duración', med.duration),
+                          _miniInfo(palette, 'Concentración', med.concentration),
+                        _miniInfo(palette, 'Dosificación', med.dosage),
+                        _miniInfo(palette, 'Frecuencia', med.frequency),
+                        _miniInfo(palette, 'Duración', med.duration),
                         if (med.medicamentQuantity != null)
-                          _miniInfo('Cantidad', med.medicamentQuantity.toString()),
+                          _miniInfo(palette, 'Cantidad', med.medicamentQuantity.toString()),
                       ],
                     ),
                   ],

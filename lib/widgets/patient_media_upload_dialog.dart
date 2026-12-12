@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../config/theme.dart';
 import 'api_error_banner.dart';
 
 class MediaUploadResult {
-  final Uint8List bytes;
+  final Uint8List? bytes;
+  final String? filePath;
   final String filename;
   final String category;
   final String? title;
@@ -13,7 +15,8 @@ class MediaUploadResult {
   final String? evolutionStage;
 
   MediaUploadResult({
-    required this.bytes,
+    this.bytes,
+    this.filePath,
     required this.filename,
     required this.category,
     this.title,
@@ -38,6 +41,7 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
   final _formKey = GlobalKey<FormState>();
 
   Uint8List? _fileBytes;
+  String? _filePath;
   String? _filename;
   int? _fileSize;
   bool _isImage = false;
@@ -63,13 +67,16 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
       );
 
       if (file != null) {
-        final bytes = await file.readAsBytes();
         final ext = file.extension?.toLowerCase() ?? '';
+        final isImg = ['jpg', 'jpeg', 'png', 'webp'].contains(ext);
+        final path = !kIsWeb ? file.path : null;
+        final bytes = (path == null || isImg) ? await file.readAsBytes() : null;
         setState(() {
+          _filePath = path;
           _fileBytes = bytes;
           _filename = file.name;
-          _fileSize = bytes.length;
-          _isImage = ['jpg', 'jpeg', 'png', 'webp'].contains(ext);
+          _fileSize = bytes?.length;
+          _isImage = isImg;
           if (_titleController.text.trim().isEmpty) {
             _titleController.text = file.name.split('.').first;
           }
@@ -90,7 +97,11 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+    final hasSelection = _fileBytes != null || (_filePath != null && _filePath!.isNotEmpty);
+
     return Dialog(
+      backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 550),
@@ -105,15 +116,15 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.add_photo_alternate, color: AppTheme.brandPrimary, size: 28),
+                      Icon(Icons.add_photo_alternate, color: palette.primary, size: 28),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Cargar Archivo Clínico',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandText,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ),
@@ -129,40 +140,39 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                       onDismiss: () => setState(() => _errorMessage = ''),
                     ),
                   const SizedBox(height: 16),
-                  // File picker box
                   InkWell(
                     onTap: _pickFile,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
                       height: 140,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF8FAFC),
+                        color: palette.surfaceMuted,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: _fileBytes != null ? AppTheme.brandPrimary : const Color(0xFFCBD5E1),
-                          width: _fileBytes != null ? 2 : 1,
+                          color: hasSelection ? palette.primary : palette.border,
+                          width: hasSelection ? 2 : 1,
                         ),
                       ),
-                      child: _fileBytes == null
-                          ? const Column(
+                      child: !hasSelection
+                          ? Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.cloud_upload_outlined, size: 40, color: AppTheme.brandPrimaryLight),
-                                SizedBox(height: 8),
+                                Icon(Icons.cloud_upload_outlined, size: 40, color: palette.primary),
+                                const SizedBox(height: 8),
                                 Text(
                                   'Haga clic para seleccionar foto, RX o video',
-                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.brandPrimary),
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: palette.textPrimary),
                                 ),
-                                SizedBox(height: 4),
+                                const SizedBox(height: 4),
                                 Text(
                                   'JPG, PNG, WEBP, MP4 (máx. 50 MB)',
-                                  style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary),
+                                  style: TextStyle(fontSize: 12, color: palette.textSecondary),
                                 ),
                               ],
                             )
                           : Row(
                               children: [
-                                if (_isImage)
+                                if (_isImage && _fileBytes != null)
                                   ClipRRect(
                                     borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
                                     child: Image.memory(
@@ -176,8 +186,8 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                                   Container(
                                     width: 140,
                                     height: 140,
-                                    color: const Color(0xFFE2E8F0),
-                                    child: const Icon(Icons.video_file, size: 50, color: AppTheme.brandPrimary),
+                                    color: palette.border,
+                                    child: Icon(Icons.video_file, size: 50, color: palette.primary),
                                   ),
                                 const SizedBox(width: 16),
                                 Expanded(
@@ -187,19 +197,21 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                                     children: [
                                       Text(
                                         _filename ?? '',
-                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: palette.textPrimary),
                                         maxLines: 2,
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        _formatSize(_fileSize ?? 0),
-                                        style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary),
+                                        _fileSize != null && _fileSize! > 0
+                                            ? _formatSize(_fileSize!)
+                                            : 'Listo para envío por streaming',
+                                        style: TextStyle(fontSize: 12, color: palette.textSecondary),
                                       ),
                                       const SizedBox(height: 8),
-                                      const Text(
+                                      Text(
                                         'Haga clic para cambiar de archivo',
-                                        style: TextStyle(fontSize: 11, color: AppTheme.brandPrimaryLight),
+                                        style: TextStyle(fontSize: 11, color: palette.accent),
                                       ),
                                     ],
                                   ),
@@ -296,7 +308,7 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                       ),
                       ElevatedButton.icon(
                         onPressed: () {
-                          if (_fileBytes == null) {
+                          if (!hasSelection) {
                             setState(() => _errorMessage = 'Debe seleccionar un archivo para subir.');
                             return;
                           }
@@ -304,7 +316,8 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                             Navigator.pop(
                               context,
                               MediaUploadResult(
-                                bytes: _fileBytes!,
+                                bytes: _fileBytes,
+                                filePath: _filePath,
                                 filename: _filename!,
                                 category: _category,
                                 title: _titleController.text.trim(),
@@ -316,11 +329,6 @@ class _PatientMediaUploadDialogState extends State<PatientMediaUploadDialog> {
                         },
                         icon: const Icon(Icons.cloud_upload, size: 18),
                         label: const Text('Subir Archivo'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                        ),
                       ),
                     ],
                   ),

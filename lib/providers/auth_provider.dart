@@ -10,13 +10,13 @@ import '../services/auth_storage.dart';
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
   final IApiClient _api;
-  final IAuthStorage _storage;
+  final ISessionStorage _storage;
   StreamSubscription<void>? _unauthorizedSubscription;
 
   AuthProvider({
     AuthService? authService,
     IApiClient? api,
-    IAuthStorage? storage,
+    ISessionStorage? storage,
   })  : _api = api ?? ApiService(),
         _storage = storage ?? SecureAuthStorage(),
         _authService = authService ?? AuthService(api: api ?? ApiService()) {
@@ -28,6 +28,7 @@ class AuthProvider extends ChangeNotifier {
   void _handleUnauthorized() {
     _token = null;
     _user = null;
+    _isInitializing = false;
     notifyListeners();
   }
 
@@ -40,20 +41,40 @@ class AuthProvider extends ChangeNotifier {
   String? _token;
   Profile? _user;
   bool _loading = false;
+  bool _isInitializing = false;
 
   String? get token => _token;
   Profile? get user => _user;
   bool get isAuthenticated => _token != null;
   bool get loading => _loading;
+  bool get isInitializing => _isInitializing;
+  bool get isInitialized => !_isInitializing;
 
   Future<void> tryAutoLogin() async {
-    final token = await _storage.getToken();
-    final userJson = await _storage.getUserJson();
+    _isInitializing = true;
+    try {
+      final token = await _storage.getToken();
+      final userJson = await _storage.getUserJson();
 
-    if (token != null && userJson != null) {
-      _token = token;
-      await _api.setToken(token);
-      _user = Profile.fromJson(json.decode(userJson));
+      if (token != null && token.isNotEmpty) {
+        _token = token;
+        await _api.setToken(token);
+        if (userJson != null) {
+          try {
+            _user = Profile.fromJson(json.decode(userJson) as Map<String, dynamic>);
+          } catch (_) {
+            await _storage.clearUser();
+          }
+        }
+        try {
+          await fetchProfile();
+        } catch (_) {
+          // If token was invalidated remotely, onUnauthorized clears session;
+          // if offline/transient error, keep redacted cached profile.
+        }
+      }
+    } finally {
+      _isInitializing = false;
       notifyListeners();
     }
   }
@@ -101,11 +122,13 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     try {
       await _authService.logout();
+    } catch (_) {
+      // Garantiza cierre de sesión local incluso sin conectividad o con token expirado
     } finally {
       _token = null;
       _user = null;
       await _api.setToken(null);
-      await _storage.clearAll();
+      await _storage.clearSession();
       notifyListeners();
     }
   }

@@ -18,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   String _error = '';
   bool _loading = false;
+  bool _obscurePassword = true;
 
   @override
   void dispose() {
@@ -47,14 +48,14 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Widget _buildLogo() {
-    return const Center(
+  Widget _buildLogo(CreaMedPalette palette) {
+    return Center(
       child: Text(
         'CreaMed',
         style: TextStyle(
           fontSize: 30,
           fontWeight: FontWeight.bold,
-          color: AppTheme.brandPrimary,
+          color: palette.textPrimary,
         ),
       ),
     );
@@ -62,8 +63,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Scaffold(
-      backgroundColor: AppTheme.brandBackground,
+      backgroundColor: palette.background,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
@@ -75,23 +78,23 @@ class _LoginScreenState extends State<LoginScreen> {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandSurface,
+                    color: palette.surface,
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppTheme.brandBorder),
+                    border: Border.all(color: palette.border),
                   ),
                   child: Form(
                     key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _buildLogo(),
+                        _buildLogo(palette),
                         const SizedBox(height: 20),
-                        const Text(
+                        Text(
                           'Iniciar sesión',
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandPrimary,
+                            color: palette.textPrimary,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -101,9 +104,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             error: _error,
                             onDismiss: () => setState(() => _error = ''),
                           ),
-                        const Text(
+                        Text(
                           'Correo electrónico',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: palette.textPrimary),
                         ),
                         const SizedBox(height: 4),
                         TextFormField(
@@ -114,17 +117,26 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: const InputDecoration(hintText: 'doctor@example.com'),
                         ),
                         const SizedBox(height: 16),
-                        const Text(
+                        Text(
                           'Contraseña',
-                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
+                          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: palette.textPrimary),
                         ),
                         const SizedBox(height: 4),
                         TextFormField(
                           key: const ValueKey('password_field'),
                           controller: _passwordController,
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           validator: (v) => v == null || v.isEmpty ? 'Requerido' : null,
-                          decoration: const InputDecoration(),
+                          decoration: InputDecoration(
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                                size: 20,
+                                color: palette.textSecondary,
+                              ),
+                              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 24),
                         SizedBox(
@@ -136,24 +148,24 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        const Divider(color: AppTheme.brandBorder),
+                        Divider(color: palette.border),
                         const SizedBox(height: 12),
                         Wrap(
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            const Text(
+                            Text(
                               '¿Eres un médico nuevo?',
-                              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+                              style: TextStyle(fontSize: 13, color: palette.textSecondary),
                             ),
                             TextButton(
                               onPressed: () => context.go('/register'),
-                              child: const Text(
+                              child: Text(
                                 'Regístrate aquí',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: AppTheme.brandAccent,
+                                  color: palette.accent,
                                 ),
                               ),
                             ),

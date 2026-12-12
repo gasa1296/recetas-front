@@ -1,4 +1,7 @@
+import 'appointment.dart';
+import 'examination.dart';
 import 'patient.dart';
+import 'patient_media.dart';
 import 'prescription.dart';
 
 class ClinicalAlert {
@@ -194,6 +197,9 @@ class PatientClinicalRecord {
   final List<String> knownAllergies;
   final List<VitalSignPoint> vitalsTimeline;
   final List<Prescription> recentPrescriptions;
+  final List<Examination> examinations;
+  final List<Appointment> appointments;
+  final List<PatientMedia> media;
 
   const PatientClinicalRecord({
     required this.patient,
@@ -206,6 +212,9 @@ class PatientClinicalRecord {
     this.knownAllergies = const [],
     this.vitalsTimeline = const [],
     this.recentPrescriptions = const [],
+    this.examinations = const [],
+    this.appointments = const [],
+    this.media = const [],
   });
 
   factory PatientClinicalRecord.fromJson(Map<String, dynamic> json) {
@@ -214,6 +223,9 @@ class PatientClinicalRecord {
     final rawVitals = (json['vitals_timeline'] as List?) ?? const [];
     final rawPrescriptions =
         (json['recent_prescriptions'] as List?) ?? const [];
+    final rawExaminations = (json['examinations'] as List?) ?? const [];
+    final rawAppointments = (json['appointments'] as List?) ?? const [];
+    final rawMedia = (json['media'] as List?) ?? const [];
 
     return PatientClinicalRecord(
       patient: Patient.fromJson(
@@ -239,6 +251,18 @@ class PatientClinicalRecord {
       recentPrescriptions: rawPrescriptions
           .whereType<Map<String, dynamic>>()
           .map(Prescription.fromJson)
+          .toList(),
+      examinations: rawExaminations
+          .whereType<Map<String, dynamic>>()
+          .map(Examination.fromJson)
+          .toList(),
+      appointments: rawAppointments
+          .whereType<Map<String, dynamic>>()
+          .map(Appointment.fromJson)
+          .toList(),
+      media: rawMedia
+          .whereType<Map<String, dynamic>>()
+          .map(PatientMedia.fromJson)
           .toList(),
     );
   }

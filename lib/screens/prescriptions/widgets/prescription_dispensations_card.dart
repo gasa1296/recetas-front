@@ -15,6 +15,7 @@ class PrescriptionDispensationsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final medsWithBalance = (medicaments ?? [])
         .where((m) => (m.medicamentQuantity ?? 0) > 0 || m.dispensedQuantity > 0)
         .toList();
@@ -27,9 +28,9 @@ class PrescriptionDispensationsCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -40,17 +41,19 @@ class PrescriptionDispensationsCard extends StatelessWidget {
                 width: 4,
                 height: 20,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF059669),
+                  color: palette.success,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
               const SizedBox(width: 10),
-              const Text(
-                'Libro Mayor de Dispensación Farmacéutica',
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.brandPrimary,
+              Expanded(
+                child: Text(
+                  'Libro Mayor de Dispensación Farmacéutica',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: palette.textPrimary,
+                  ),
                 ),
               ),
             ],
@@ -70,24 +73,24 @@ class PrescriptionDispensationsCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
+                      runSpacing: 2,
                       children: [
-                        Expanded(
-                          child: Text(
-                            med.activeIngredient,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w600,
-                              color: AppTheme.brandPrimary,
-                            ),
+                        Text(
+                          med.activeIngredient,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: palette.textPrimary,
                           ),
                         ),
                         Text(
                           'Entregado: $dispensed / $prescribed · Saldo: $remaining',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.brandTextSecondary,
+                            color: palette.textSecondary,
                           ),
                         ),
                       ],
@@ -97,11 +100,9 @@ class PrescriptionDispensationsCard extends StatelessWidget {
                       value: ratio,
                       minHeight: 6,
                       borderRadius: BorderRadius.circular(4),
-                      backgroundColor: const Color(0xFFE2E8F0),
+                      backgroundColor: palette.border,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        remaining == 0
-                            ? const Color(0xFF059669)
-                            : const Color(0xFF0284C7),
+                        remaining == 0 ? palette.success : palette.accent,
                       ),
                     ),
                   ],
@@ -110,36 +111,38 @@ class PrescriptionDispensationsCard extends StatelessWidget {
             }),
           ],
           if (dispensations.isNotEmpty) ...[
-            const Divider(height: 24),
+            Divider(height: 24, color: palette.border),
             ...dispensations.map((disp) {
               return Container(
+                width: double.infinity,
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
+                  color: palette.surfaceMuted,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppTheme.brandBorder),
+                  border: Border.all(color: palette.border),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      spacing: 8,
                       children: [
                         Text(
                           '${disp.pharmacyName ?? 'Farmacia Autorizada'} (${disp.mode == 'full' ? 'Total' : 'Parcial'})',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
                             fontSize: 13,
-                            color: AppTheme.brandPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                         if (disp.dispensedAt != null)
                           Text(
                             disp.dispensedAt!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.brandTextSecondary,
+                              color: palette.textSecondary,
                             ),
                           ),
                       ],
@@ -147,9 +150,25 @@ class PrescriptionDispensationsCard extends StatelessWidget {
                     if (disp.dispensedByName != null)
                       Text(
                         'Farmacéutico: ${disp.dispensedByName}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12,
-                          color: AppTheme.brandTextSecondary,
+                          color: palette.textSecondary,
+                        ),
+                      ),
+                    if (disp.notes != null && disp.notes!.trim().isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Notas: ${disp.notes}',
+                          style: TextStyle(fontSize: 12, color: palette.textSecondary),
+                        ),
+                      ),
+                    if (disp.items.any((it) => it.lotNumber != null && it.lotNumber!.trim().isNotEmpty))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Lotes: ${disp.items.where((it) => it.lotNumber != null && it.lotNumber!.trim().isNotEmpty).map((it) => it.lotNumber).join(', ')}',
+                          style: TextStyle(fontSize: 11.5, color: palette.textSecondary),
                         ),
                       ),
                   ],

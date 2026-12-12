@@ -14,9 +14,10 @@ import 'providers/patient_media_provider.dart';
 import 'providers/examinations_provider.dart';
 import 'providers/statistics_provider.dart';
 import 'providers/theme_provider.dart';
+import 'services/api_client.dart';
+import 'services/api_service.dart';
+import 'services/auth_storage.dart';
 import 'app.dart';
-// ignore: depend_on_referenced_packages
-// import 'package:flutter_driver/driver_extension.dart';
 
 // Dev-only: accept self-signed certificates while debugging only for local development hosts.
 class DevHttpOverrides extends HttpOverrides {
@@ -31,9 +32,6 @@ class DevHttpOverrides extends HttpOverrides {
 }
 
 Future<void> main() async {
-  if (kDebugMode) {
-    // enableFlutterDriverExtension();
-  }
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await dotenv.load();
@@ -42,14 +40,26 @@ Future<void> main() async {
   }
   await initializeDateFormatting('es', null);
 
-  if (kDebugMode) {
+  if (kDebugMode && !kIsWeb) {
     HttpOverrides.global = DevHttpOverrides();
   }
+
+  final authStorage = SecureAuthStorage();
+  final apiClient = ApiService();
 
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..tryAutoLogin()),
+        Provider<IAuthStorage>.value(value: authStorage),
+        Provider<ISessionStorage>.value(value: authStorage),
+        Provider<ISignaturePinStorage>.value(value: authStorage),
+        Provider<IApiClient>.value(value: apiClient),
+        Provider<IJsonApiClient>.value(value: apiClient),
+        Provider<IMultipartApiClient>.value(value: apiClient),
+        Provider<IBinaryDownloader>.value(value: apiClient),
+        ChangeNotifierProvider(
+          create: (_) => AuthProvider(api: apiClient, storage: authStorage)..tryAutoLogin(),
+        ),
         ChangeNotifierProvider(create: (_) => RoomsProvider()),
         ChangeNotifierProvider(create: (_) => PrescriptionsProvider()),
         ChangeNotifierProvider(create: (_) => TemplatesProvider()),

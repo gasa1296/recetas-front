@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../config/theme.dart';
 import '../models/medicament.dart';
 import '../services/medicament_service.dart';
 
@@ -50,12 +51,14 @@ class _MedicamentSelectorState extends State<MedicamentSelector> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'Buscar medicamento para agregar...',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Color(0xFF374151)),
+          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: palette.textPrimary),
         ),
         const SizedBox(height: 4),
         TextFormField(
@@ -71,21 +74,14 @@ class _MedicamentSelectorState extends State<MedicamentSelector> {
             margin: const EdgeInsets.only(top: 4),
             constraints: const BoxConstraints(maxHeight: 200),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE5E7EB)),
+              color: palette.surface,
+              border: Border.all(color: palette.border),
               borderRadius: BorderRadius.circular(6),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
             ),
             child: _results.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: Text('No se encontraron medicamentos', style: TextStyle(color: Colors.grey)),
+                ? Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('No se encontraron medicamentos', style: TextStyle(color: palette.textSecondary)),
                   )
                 : ListView.builder(
                     padding: EdgeInsets.zero,

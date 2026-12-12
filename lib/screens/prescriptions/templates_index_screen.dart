@@ -17,20 +17,23 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<TemplatesProvider>().fetchTemplates();
+      if (mounted) {
+        context.read<TemplatesProvider>().fetchTemplates();
+      }
     });
   }
 
   Future<void> _deleteTemplate(PrescriptionTemplate template) async {
+    final palette = context.palette;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: AppTheme.brandError, size: 24),
-            SizedBox(width: 8),
-            Text('Eliminar Plantilla'),
+            Icon(Icons.warning_amber_rounded, color: palette.error, size: 24),
+            const SizedBox(width: 8),
+            const Text('Eliminar Plantilla'),
           ],
         ),
         content: Text('¿Estás seguro de que deseas eliminar permanentemente la plantilla "${template.name}"?'),
@@ -41,7 +44,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandError,
+              backgroundColor: palette.error,
               foregroundColor: Colors.white,
             ),
             onPressed: () => Navigator.pop(ctx, true),
@@ -70,7 +73,6 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
       children: [
         _buildHeader(items.length),
         const SizedBox(height: 24),
-
         if (provider.loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 60),
@@ -106,6 +108,8 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
   }
 
   Widget _buildHeader(int count) {
+    final palette = context.palette;
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final isMobile = constraints.maxWidth < 600;
@@ -117,37 +121,37 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                const Text(
+                Text(
                   'ESQUEMAS FARMACOLÓGICOS',
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.brandSecondary,
+                    color: palette.textSecondary,
                     letterSpacing: 1.5,
                   ),
                 ),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: AppTheme.brandAccent.withValues(alpha: 0.12),
+                    color: palette.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '$count plantilla(s)',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Plantillas de Prescripción',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: palette.primary),
             ),
             const SizedBox(height: 4),
-            const Text(
+            Text(
               'Preconfigura combinaciones de medicamentos y dosificaciones frecuentes para prescribir con un solo clic.',
-              style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+              style: TextStyle(fontSize: 13, color: palette.textSecondary),
             ),
           ],
         );
@@ -157,7 +161,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
           icon: const Icon(Icons.add, size: 18),
           label: const Text('Nueva Plantilla'),
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.brandAccent,
+            backgroundColor: palette.accent,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -168,9 +172,9 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
         return Container(
           padding: EdgeInsets.all(isMobile ? 16 : 24),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: isMobile
               ? Column(
@@ -195,14 +199,15 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
   }
 
   Widget _buildTemplateCard(PrescriptionTemplate template) {
+    final palette = context.palette;
     final meds = template.medicaments ?? [];
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,8 +216,8 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: const Color(0xFFE0E7FF),
-                child: const Icon(Icons.bookmark_outline, color: AppTheme.brandAccent, size: 20),
+                backgroundColor: palette.accent.withValues(alpha: 0.14),
+                child: Icon(Icons.bookmark_outline, color: palette.accent, size: 20),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -221,14 +226,14 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                   children: [
                     Text(
                       template.name ?? 'Sin nombre',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.primary),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${meds.length} medicamento(s) configurado(s)',
-                      style: const TextStyle(fontSize: 12, color: AppTheme.brandSecondary, fontWeight: FontWeight.w500),
+                      style: TextStyle(fontSize: 12, color: palette.textSecondary, fontWeight: FontWeight.w500),
                     ),
                   ],
                 ),
@@ -238,13 +243,11 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
           const SizedBox(height: 12),
           const Divider(height: 1),
           const SizedBox(height: 12),
-
-          // Chips de medicamentos previsualizados
           Expanded(
             child: meds.isEmpty
-                ? const Text(
+                ? Text(
                     'No tiene medicamentos asociados.',
-                    style: TextStyle(fontSize: 12, color: AppTheme.brandTextSecondary, fontStyle: FontStyle.italic),
+                    style: TextStyle(fontSize: 12, color: palette.textSecondary, fontStyle: FontStyle.italic),
                   )
                 : SingleChildScrollView(
                     child: Wrap(
@@ -254,13 +257,13 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                         return Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: palette.surfaceMuted,
                             borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: palette.border),
                           ),
                           child: Text(
                             m.activeIngredient,
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppTheme.brandText),
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: palette.textPrimary),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -272,12 +275,12 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: AppTheme.brandAccent.withValues(alpha: 0.1),
+                                      color: palette.accent.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
                                       '+${meds.length - 4} más',
-                                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppTheme.brandAccent),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: palette.accent),
                                     ),
                                   ),
                                 ]
@@ -286,7 +289,6 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                     ),
                   ),
           ),
-
           const SizedBox(height: 8),
           Row(
             children: [
@@ -296,7 +298,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
                   icon: const Icon(Icons.receipt_long, size: 14),
                   label: const Text('Usar en Receta'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.brandAccent,
+                    backgroundColor: palette.accent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -308,7 +310,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
               OutlinedButton(
                 onPressed: () => context.go('/templates/${template.id}/edit'),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppTheme.brandPrimary,
+                  foregroundColor: palette.primary,
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                 ),
@@ -316,7 +318,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
               ),
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.delete_outline, size: 18, color: AppTheme.brandError),
+                icon: Icon(Icons.delete_outline, size: 18, color: palette.error),
                 tooltip: 'Eliminar plantilla',
                 onPressed: () => _deleteTemplate(template),
               ),
@@ -328,30 +330,32 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
   }
 
   Widget _buildEmptyState() {
+    final palette = context.palette;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(48),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.brandBorder),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         children: [
           CircleAvatar(
             radius: 36,
-            backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.12),
-            child: const Icon(Icons.bookmark_outline, size: 36, color: AppTheme.brandAccent),
+            backgroundColor: palette.accent.withValues(alpha: 0.12),
+            child: Icon(Icons.bookmark_outline, size: 36, color: palette.accent),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No hay plantillas de receta creadas',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.brandPrimary),
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: palette.primary),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Crea esquemas de tratamiento habituales para agregarlos en segundos al atender pacientes.',
-            style: TextStyle(fontSize: 13, color: AppTheme.brandTextSecondary),
+            style: TextStyle(fontSize: 13, color: palette.textSecondary),
           ),
           const SizedBox(height: 20),
           ElevatedButton.icon(
@@ -359,7 +363,7 @@ class _TemplatesIndexScreenState extends State<TemplatesIndexScreen> {
             icon: const Icon(Icons.add, size: 18),
             label: const Text('Crear Primera Plantilla'),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.brandAccent,
+              backgroundColor: palette.accent,
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

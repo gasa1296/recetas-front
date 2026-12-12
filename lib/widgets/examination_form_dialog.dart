@@ -126,7 +126,9 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
   Widget build(BuildContext context) {
     final isEditing = widget.examination != null;
 
+    final palette = context.palette;
     return Dialog(
+      backgroundColor: palette.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 600),
@@ -141,15 +143,15 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                 children: [
                   Row(
                     children: [
-                      const Icon(Icons.biotech, color: AppTheme.brandPrimary, size: 28),
+                      Icon(Icons.biotech, color: palette.accent, size: 28),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           isEditing ? 'Editar Examen Clínico' : 'Registrar Nuevo Examen',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandText,
+                            color: palette.textPrimary,
                           ),
                         ),
                       ),
@@ -302,9 +304,9 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                   const SizedBox(height: 18),
                   // Adjuntar archivo PDF o imagen
                   if (!isEditing) ...[
-                    const Text(
+                    Text(
                       'Documento Adjunto (PDF o Imagen escaneada):',
-                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.brandText),
+                      style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: palette.textPrimary),
                     ),
                     const SizedBox(height: 8),
                     InkWell(
@@ -313,28 +315,28 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                       child: Container(
                         height: 90,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF8FAFC),
+                          color: palette.surfaceMuted,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: _fileBytes != null ? AppTheme.brandPrimary : const Color(0xFFCBD5E1),
+                            color: _fileBytes != null ? palette.primary : palette.border,
                             width: _fileBytes != null ? 2 : 1,
                           ),
                         ),
                         child: _fileBytes == null
-                            ? const Row(
+                            ? Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.picture_as_pdf, color: Color(0xFFE11D48), size: 28),
-                                  SizedBox(width: 12),
+                                  Icon(Icons.picture_as_pdf, color: palette.error, size: 28),
+                                  const SizedBox(width: 12),
                                   Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(
                                         'Adjuntar Reporte en PDF o Imagen',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppTheme.brandPrimary),
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: palette.primary),
                                       ),
-                                      Text('PDF, JPG, PNG (máx. 25 MB)', style: TextStyle(fontSize: 11, color: AppTheme.brandSecondary)),
+                                      Text('PDF, JPG, PNG (máx. 25 MB)', style: TextStyle(fontSize: 11, color: palette.textSecondary)),
                                     ],
                                   ),
                                 ],
@@ -345,13 +347,13 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                                     width: 86,
                                     height: 86,
                                     decoration: BoxDecoration(
-                                      color: _isPdf ? const Color(0xFFFEE2E2) : const Color(0xFFE0F2FE),
+                                      color: _isPdf ? palette.errorBg : palette.surfaceMuted,
                                       borderRadius: const BorderRadius.horizontal(left: Radius.circular(10)),
                                     ),
                                     child: Icon(
                                       _isPdf ? Icons.picture_as_pdf : Icons.image,
                                       size: 38,
-                                      color: _isPdf ? const Color(0xFFDC2626) : const Color(0xFF0284C7),
+                                      color: _isPdf ? palette.error : palette.accent,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
@@ -362,14 +364,14 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                                       children: [
                                         Text(
                                           _filename ?? '',
-                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: palette.textPrimary),
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         const SizedBox(height: 2),
-                                        Text(_formatSize(_fileSize ?? 0), style: const TextStyle(fontSize: 11, color: AppTheme.brandSecondary)),
+                                        Text(_formatSize(_fileSize ?? 0), style: TextStyle(fontSize: 11, color: palette.textSecondary)),
                                         const SizedBox(height: 4),
-                                        const Text('Clic para cambiar de archivo', style: TextStyle(fontSize: 10, color: AppTheme.brandPrimaryLight)),
+                                        Text('Clic para cambiar de archivo', style: TextStyle(fontSize: 10, color: palette.accent)),
                                       ],
                                     ),
                                   ),
@@ -425,7 +427,7 @@ class _ExaminationFormDialogState extends State<ExaminationFormDialog> {
                         icon: Icon(isEditing ? Icons.save : Icons.check, size: 18),
                         label: Text(isEditing ? 'Guardar Cambios' : 'Registrar Examen'),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.brandPrimary,
+                          backgroundColor: palette.accent,
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                         ),

@@ -90,6 +90,8 @@ class _PatientClinicalRecordScreenState
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     if (_loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 60),
@@ -104,7 +106,7 @@ class _PatientClinicalRecordScreenState
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(_error, style: const TextStyle(color: AppTheme.brandError)),
+              Text(_error, style: TextStyle(color: palette.error)),
               const SizedBox(height: 12),
               ElevatedButton(
                 onPressed: _loadRecord,
@@ -122,118 +124,159 @@ class _PatientClinicalRecordScreenState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
-          ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: AppTheme.brandAccent.withValues(alpha: 0.14),
-                child: Text(
-                  p.firstName.isNotEmpty ? p.firstName[0].toUpperCase() : 'P',
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppTheme.brandAccent,
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 720;
+            final identity = Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircleAvatar(
+                  radius: 26,
+                  backgroundColor: palette.accent.withValues(alpha: 0.14),
+                  child: Text(
+                    p.firstName.isNotEmpty ? p.firstName[0].toUpperCase() : 'P',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: palette.accent,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'EXPEDIENTE CLÍNICO 360°',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.brandSecondary,
-                        letterSpacing: 1.4,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'EXPEDIENTE CLÍNICO 360°',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: palette.textSecondary,
+                          letterSpacing: 1.4,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${p.firstName} ${p.lastName}',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.brandPrimary,
+                      const SizedBox(height: 4),
+                      Text(
+                        '${p.firstName} ${p.lastName}',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: palette.textPrimary,
+                        ),
                       ),
-                    ),
-                    Text(
-                      'C.I.: ${p.identification} · ${p.email}',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.brandTextSecondary,
+                      Text(
+                        'C.I.: ${p.identification} · ${p.email}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: palette.textSecondary,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
+              ],
+            );
+
+            final actions = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      context.go('/patients/${widget.patientId}/examinations'),
+                  icon: const Icon(Icons.biotech_outlined, size: 17),
+                  label: Text('Exámenes (${record.examinationsCount})'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      context.go('/patients/${widget.patientId}/media'),
+                  icon: const Icon(Icons.photo_library_outlined, size: 17),
+                  label: Text('Multimedia (${record.mediaCount})'),
+                ),
+                ElevatedButton.icon(
+                  onPressed: () => context
+                      .go('/prescriptions/create?patient_id=${widget.patientId}'),
+                  icon: const Icon(Icons.add, size: 17),
+                  label: const Text('Nueva Receta'),
+                ),
+              ],
+            );
+
+            return Container(
+              width: double.infinity,
+              padding: EdgeInsets.all(isCompact ? 16 : 24),
+              decoration: BoxDecoration(
+                color: palette.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: palette.border),
               ),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        context.go('/patients/${widget.patientId}/examinations'),
-                    icon: const Icon(Icons.biotech_outlined, size: 17),
-                    label: Text('Exámenes (${record.examinationsCount})'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        context.go('/patients/${widget.patientId}/media'),
-                    icon: const Icon(Icons.photo_library_outlined, size: 17),
-                    label: Text('Multimedia (${record.mediaCount})'),
-                  ),
-                  ElevatedButton.icon(
-                    onPressed: () => context
-                        .go('/prescriptions/create?patient_id=${widget.patientId}'),
-                    icon: const Icon(Icons.add, size: 17),
-                    label: const Text('Nueva Receta'),
-                  ),
-                ],
-              ),
-            ],
-          ),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        identity,
+                        const SizedBox(height: 14),
+                        actions,
+                      ],
+                    )
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(child: identity),
+                        const SizedBox(width: 16),
+                        actions,
+                      ],
+                    ),
+            );
+          },
         ),
         const SizedBox(height: 16),
-        Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [
-            _metricCard(
-              'IMC Reciente',
-              record.latestBmi != null
-                  ? '${record.latestBmi} (${record.bmiCategory ?? ''})'
-                  : 'Sin registro',
-              Icons.monitor_weight_outlined,
-            ),
-            _metricCard(
-              'Recetas Emitidas',
-              '${record.prescriptionsCount}',
-              Icons.description_outlined,
-            ),
-            _metricCard(
-              'Citas Registradas',
-              '${record.appointmentsCount}',
-              Icons.calendar_month_outlined,
-            ),
-            _metricCard(
-              'Alergias Reportadas',
-              record.knownAllergies.isEmpty
-                  ? 'Ninguna conocida'
-                  : record.knownAllergies.join(', '),
-              Icons.warning_amber_rounded,
-              highlightError: record.knownAllergies.isNotEmpty,
-            ),
-          ],
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cardWidth = constraints.maxWidth < 560
+                ? constraints.maxWidth
+                : 260.0;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                _metricCard(
+                  palette,
+                  'IMC Reciente',
+                  record.latestBmi != null
+                      ? '${record.latestBmi} (${record.bmiCategory ?? ''})'
+                      : 'Sin registro',
+                  Icons.monitor_weight_outlined,
+                  width: cardWidth,
+                ),
+                _metricCard(
+                  palette,
+                  'Recetas Emitidas',
+                  '${record.prescriptionsCount}',
+                  Icons.description_outlined,
+                  width: cardWidth,
+                ),
+                _metricCard(
+                  palette,
+                  'Citas Registradas',
+                  '${record.appointmentsCount}',
+                  Icons.calendar_month_outlined,
+                  width: cardWidth,
+                ),
+                _metricCard(
+                  palette,
+                  'Alergias Reportadas',
+                  record.knownAllergies.isEmpty
+                      ? 'Ninguna conocida'
+                      : record.knownAllergies.join(', '),
+                  Icons.warning_amber_rounded,
+                  highlightError: record.knownAllergies.isNotEmpty,
+                  width: cardWidth,
+                ),
+              ],
+            );
+          },
         ),
         const SizedBox(height: 20),
         if (record.vitalsTimeline.isNotEmpty) ...[
@@ -241,30 +284,31 @@ class _PatientClinicalRecordScreenState
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: AppTheme.brandSurface,
+              color: palette.surface,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppTheme.brandBorder),
+              border: Border.all(color: palette.border),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Evolución de Signos Vitales e IMC',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.brandPrimary,
+                    color: palette.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 12),
                 ...record.vitalsTimeline.map((pt) {
                   return Container(
+                    width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppTheme.brandBorder),
+                      border: Border.all(color: palette.border),
                     ),
                     child: Wrap(
                       spacing: 16,
@@ -272,19 +316,23 @@ class _PatientClinicalRecordScreenState
                       children: [
                         Text(
                           'Receta #${pt.prescriptionId}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.brandPrimary,
+                            color: palette.textPrimary,
                           ),
                         ),
                         if (pt.pressure != null)
-                          Text('PA: ${pt.pressure} mmHg'),
-                        if (pt.weight != null) Text('Peso: ${pt.weight} kg'),
-                        if (pt.bmi != null) Text('IMC: ${pt.bmi}'),
-                        if (pt.temp != null) Text('Temp: ${pt.temp} °C'),
+                          Text('PA: ${pt.pressure} mmHg', style: TextStyle(color: palette.textPrimary)),
+                        if (pt.weight != null)
+                          Text('Peso: ${pt.weight} kg', style: TextStyle(color: palette.textPrimary)),
+                        if (pt.bmi != null)
+                          Text('IMC: ${pt.bmi}', style: TextStyle(color: palette.textPrimary)),
+                        if (pt.temp != null)
+                          Text('Temp: ${pt.temp} °C', style: TextStyle(color: palette.textPrimary)),
                         if (pt.saturation != null)
-                          Text('SpO₂: ${pt.saturation}%'),
-                        if (pt.ppm != null) Text('FC: ${pt.ppm} lpm'),
+                          Text('SpO₂: ${pt.saturation}%', style: TextStyle(color: palette.textPrimary)),
+                        if (pt.ppm != null)
+                          Text('FC: ${pt.ppm} lpm', style: TextStyle(color: palette.textPrimary)),
                       ],
                     ),
                   );
@@ -298,90 +346,88 @@ class _PatientClinicalRecordScreenState
           width: double.infinity,
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: AppTheme.brandSurface,
+            color: palette.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppTheme.brandBorder),
+            border: Border.all(color: palette.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Historial de Prescripciones (Repetición Rápida)',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.brandPrimary,
+                  color: palette.textPrimary,
                 ),
               ),
               const SizedBox(height: 12),
               if (record.recentPrescriptions.isEmpty)
-                const Text(
+                Text(
                   'Este paciente aún no registra prescripciones.',
-                  style: TextStyle(color: AppTheme.brandTextSecondary),
+                  style: TextStyle(color: palette.textSecondary),
                 )
               else
                 ...record.recentPrescriptions.map((rx) {
                   return Container(
+                    width: double.infinity,
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: palette.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppTheme.brandBorder),
+                      border: Border.all(color: palette.border),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Text(
-                                    'Récipe #${rx.id}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: AppTheme.brandPrimary,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  PrescriptionStatusBadge.fromPrescription(
-                                    rx,
-                                    fontSize: 10,
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 2),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                rx.diagnostic ?? 'Sin diagnóstico registrado',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppTheme.brandText,
-                                ),
-                              ),
-                              if (rx.medicaments != null &&
-                                  rx.medicaments!.isNotEmpty)
+                    child: LayoutBuilder(
+                      builder: (context, rowConstraints) {
+                        final stack = rowConstraints.maxWidth < 520;
+                        final info = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
                                 Text(
-                                  rx.medicaments!
-                                      .map((m) => m.activeIngredient)
-                                      .join(', '),
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    color: AppTheme.brandTextSecondary,
+                                  'Récipe #${rx.id}',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    color: palette.textPrimary,
                                   ),
                                 ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Wrap(
+                                PrescriptionStatusBadge.fromPrescription(
+                                  rx,
+                                  fontSize: 10,
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              rx.diagnostic ?? 'Sin diagnóstico registrado',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: palette.textPrimary,
+                              ),
+                            ),
+                            if (rx.medicaments != null && rx.medicaments!.isNotEmpty)
+                              Text(
+                                rx.medicaments!.map((m) => m.activeIngredient).join(', '),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: palette.textSecondary,
+                                ),
+                              ),
+                          ],
+                        );
+
+                        final rxActions = Wrap(
                           spacing: 8,
+                          runSpacing: 8,
                           children: [
                             OutlinedButton(
-                              onPressed: () =>
-                                  context.go('/prescriptions/${rx.id}'),
+                              onPressed: () => context.go('/prescriptions/${rx.id}'),
                               child: const Text('Ver'),
                             ),
                             ElevatedButton.icon(
@@ -392,32 +438,248 @@ class _PatientClinicalRecordScreenState
                               label: const Text('Repetir'),
                             ),
                           ],
-                        ),
-                      ],
+                        );
+
+                        if (stack) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              info,
+                              const SizedBox(height: 10),
+                              rxActions,
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Expanded(child: info),
+                            const SizedBox(width: 12),
+                            rxActions,
+                          ],
+                        );
+                      },
                     ),
                   );
                 }),
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        _buildExaminationsSection(palette, record),
+        const SizedBox(height: 20),
+        _buildAppointmentsSection(palette, record),
+        const SizedBox(height: 20),
+        _buildMediaSection(palette, record),
       ],
     );
   }
 
+  Widget _buildExaminationsSection(CreaMedPalette palette, PatientClinicalRecord record) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Exámenes Clínicos Recientes',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.textPrimary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/patients/${widget.patientId}/examinations'),
+                child: const Text('Ver todos'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (record.examinations.isEmpty)
+            Text('No hay exámenes registrados.', style: TextStyle(color: palette.textSecondary))
+          else
+            ...record.examinations.map((exam) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(exam.name, style: TextStyle(fontWeight: FontWeight.bold, color: palette.textPrimary)),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${exam.prettyType} · ${exam.prettyStatus}${exam.laboratoryName != null ? ' · ${exam.laboratoryName}' : ''}',
+                        style: TextStyle(fontSize: 12, color: palette.textSecondary),
+                      ),
+                      if (exam.findings != null && exam.findings!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(exam.findings!, style: TextStyle(fontSize: 12.5, color: palette.textPrimary)),
+                      ],
+                    ],
+                  ),
+                )),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppointmentsSection(CreaMedPalette palette, PatientClinicalRecord record) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Citas y Controles Clínicos',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.textPrimary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/appointments'),
+                child: const Text('Ir a agenda'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (record.appointments.isEmpty)
+            Text('No hay citas registradas.', style: TextStyle(color: palette.textSecondary))
+          else
+            ...record.appointments.map((app) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        app.reason?.isNotEmpty == true ? app.reason! : 'Consulta de control',
+                        style: TextStyle(fontWeight: FontWeight.bold, color: palette.textPrimary),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Estado: ${app.status}${app.startsAt != null ? ' · ${app.startsAt!.toLocal()}' : ''}',
+                        style: TextStyle(fontSize: 12, color: palette.textSecondary),
+                      ),
+                    ],
+                  ),
+                )),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMediaSection(CreaMedPalette palette, PatientClinicalRecord record) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Multimedia Clínica',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: palette.textPrimary),
+                ),
+              ),
+              TextButton(
+                onPressed: () => context.go('/patients/${widget.patientId}/media'),
+                child: const Text('Abrir galería'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (record.media.isEmpty)
+            Text('No hay archivos multimedia registrados.', style: TextStyle(color: palette.textSecondary))
+          else
+            ...record.media.map((m) => Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceMuted,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        m.isVideo ? Icons.videocam_outlined : Icons.image_outlined,
+                        color: palette.accent,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              m.title?.isNotEmpty == true ? m.title! : m.filename,
+                              style: TextStyle(fontWeight: FontWeight.bold, color: palette.textPrimary),
+                            ),
+                            Text(
+                              '${m.prettyCategory}${m.evolutionStage != null && m.prettyEvolutionStage.isNotEmpty ? ' · ${m.prettyEvolutionStage}' : ''}',
+                              style: TextStyle(fontSize: 12, color: palette.textSecondary),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                )),
+        ],
+      ),
+    );
+  }
+
   Widget _metricCard(
+    CreaMedPalette palette,
     String label,
     String value,
     IconData icon, {
     bool highlightError = false,
+    double width = 260,
   }) {
     return Container(
-      width: 260,
+      width: width,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppTheme.brandSurface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: highlightError ? const Color(0xFFFCA5A5) : AppTheme.brandBorder,
+          color: highlightError ? palette.error.withValues(alpha: 0.6) : palette.border,
         ),
       ),
       child: Row(
@@ -425,7 +687,7 @@ class _PatientClinicalRecordScreenState
           Icon(
             icon,
             size: 24,
-            color: highlightError ? AppTheme.brandError : AppTheme.brandAccent,
+            color: highlightError ? palette.error : palette.accent,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -434,9 +696,9 @@ class _PatientClinicalRecordScreenState
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11.5,
-                    color: AppTheme.brandTextSecondary,
+                    color: palette.textSecondary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -446,9 +708,7 @@ class _PatientClinicalRecordScreenState
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
-                    color: highlightError
-                        ? AppTheme.brandError
-                        : AppTheme.brandPrimary,
+                    color: highlightError ? palette.error : palette.textPrimary,
                   ),
                 ),
               ],
